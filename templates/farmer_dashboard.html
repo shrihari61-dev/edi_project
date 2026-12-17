@@ -1,0 +1,555 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Farmer Portal &amp; Dashboard{% endblock %}
+
+{% block content %}
+{% if not farmer %}
+<section style="margin:26px 0;">
+  <div class="card" style="margin-bottom:20px; background:linear-gradient(120deg, #eef6f0, #fff);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0 0 6px;" data-i18n="farmer_portal_title">शेतकरी पोर्टल</h1>
+        <p style="margin:0; color:var(--muted);" data-i18n="farmer_portal_desc">
+          पीक प्रसिद्ध करण्यासाठी, ताजेपणा व नासाडी अलर्ट पाहण्यासाठी, ऑर्डर व्यवस्थापित करण्यासाठी, शेत QR कोड तयार करण्यासाठी आणि कामे देण्यासाठी लॉगिन करा.
+        </p>
+      </div>
+      <button type="button" class="btn btn-harvest" onclick="demoFarmerLogin()" data-i18n="farmer_demo_btn">
+        ⚡ १-क्लिक डेमो शेतकरी लॉगिन (रमेश पाटील)
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 style="margin:0 0 12px;" data-i18n="farmer_signin_title">शेतकरी लॉगिन</h2>
+      <form onsubmit="farmerLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" class="form-control" value="ramesh@kisync.local" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" class="form-control" value="demo123" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Farm Dashboard</button>
+      </form>
+      <p style="font-size:0.8rem; color:var(--muted); margin:10px 0 0;">
+        Demo accounts: <code>ramesh@kisync.local</code>, <code>sunita@kisync.local</code>, <code>mahesh@kisync.local</code> (password: <code>demo123</code>)
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px;" data-i18n="farmer_reg_title">नवीन शेतकरी नोंदणी</h2>
+      <form onsubmit="farmerRegister(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regName">Farmer Name</label>
+            <input id="regName" class="form-control" required placeholder="e.g. Vijay Shinde">
+          </div>
+          <div class="form-group">
+            <label for="regFarm">Farm Name</label>
+            <input id="regFarm" class="form-control" required placeholder="e.g. Shinde Green Farm">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regPhone">Phone</label>
+            <input id="regPhone" class="form-control" required placeholder="98XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label for="regVillage">Village / Area</label>
+            <input id="regVillage" class="form-control" required placeholder="e.g. Hinjewadi">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" class="form-control" required placeholder="vijay@example.com">
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" type="password" class="form-control" required minlength="4">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regDist">Distance from City Center (km)</label>
+            <input id="regDist" type="number" step="0.5" min="0.5" value="6.0" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="regStory">Short Farm Story</label>
+            <input id="regStory" class="form-control" placeholder="Fresh seasonal crops grown naturally">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary" style="width:100%;">Create Farmer Account</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="card" style="margin:22px 0;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;">
+    <div style="flex:1; min-width:250px;">
+      <span class="badge badge-ultra">Farmer Dashboard Active</span>
+      <h1 style="margin:6px 0 4px;">{{ farmer.farm_name }}</h1>
+      <p style="margin:0 0 12px; color:var(--muted);">
+        Welcome, <strong>{{ farmer.name }}</strong> · {{ farmer.village }}, {{ farmer.city }} ({{ farmer.distance_km }} km)
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{{ url_for('farmer_public_profile', farmer_id=farmer.id) }}" class="btn btn-secondary btn-sm">View Public Profile</a>
+        <button type="button" class="btn btn-danger btn-sm" onclick="farmerLogout()">Sign Out</button>
+      </div>
+    </div>
+    <div class="qr-box">
+      <img src="{{ url_for('qr_farmer', farmer_id=farmer.id) }}" alt="Farmer Profile QR">
+      <span style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Your Farm Profile QR</span>
+    </div>
+  </div>
+</section>
+
+<section class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom:20px;">
+  <div class="card"><span style="color:var(--muted); font-size:0.84rem;">Net Farmer Take-Home (95%)</span><strong style="font-size:1.55rem; color:var(--primary);">₹{{ metrics.net_take_home }}</strong></div>
+  <div class="card" style="background:#f0fdf4; border-color:#bbf7d0;"><span style="color:#166534; font-size:0.84rem;">Extra Profit vs Middlemen</span><strong style="font-size:1.55rem; color:#15803d;">+₹{{ metrics.extra_profit_earned }}</strong></div>
+  <div class="card"><span style="color:var(--muted); font-size:0.84rem;">Orders Received</span><strong style="font-size:1.55rem; color:var(--primary);">{{ metrics.order_count }}</strong></div>
+  <div class="card"><span style="color:var(--muted); font-size:0.84rem;">Active Listings</span><strong style="font-size:1.55rem; color:var(--primary);">{{ metrics.active_products }}</strong></div>
+  <div class="card"><span style="color:var(--muted); font-size:0.84rem;">Expiring &lt;24h (Priority)</span><strong style="font-size:1.55rem; color:var(--harvest);">{{ metrics.expiring_soon }}</strong></div>
+</section>
+
+<section class="grid-2" style="align-items:start;">
+  <div class="card">
+    <h2 style="margin:0 0 12px;">Add New Produce Listing</h2>
+    <form onsubmit="addFarmerProduct(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="prodName">Product Name</label>
+          <input id="prodName" class="form-control" required placeholder="e.g. Organic Okra / Bhindi (भेंडी)" oninput="refreshPriceAdvisor()">
+        </div>
+        <div class="form-group">
+          <label for="prodCategory">Category</label>
+          <select id="prodCategory" class="form-control" onchange="refreshPriceAdvisor()">
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="prodPrice">Direct Price (₹)</label>
+          <input id="prodPrice" type="number" step="0.5" min="1" class="form-control" required placeholder="44" oninput="refreshPriceAdvisor()">
+        </div>
+        <div class="form-group">
+          <label for="prodUnit">Unit</label>
+          <select id="prodUnit" class="form-control">
+            <option value="kg">kg</option>
+            <option value="bunch">bunch</option>
+            <option value="litre">litre</option>
+            <option value="dozen">dozen</option>
+            <option value="500g jar">500g jar</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="prodStock">Available Stock</label>
+          <input id="prodStock" type="number" step="0.5" min="0" class="form-control" required placeholder="25">
+        </div>
+      </div>
+      <div id="priceAdvisorBox" class="summary-box" style="margin:6px 0 12px; display:none; border:1px solid #bbf7d0; background:#f0fdf4;"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="prodShelf">Shelf Life (Hours)</label>
+          <input id="prodShelf" type="number" min="4" class="form-control" value="48" required>
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:22px;">
+            <input id="prodOrganic" type="checkbox" checked> Naturally Grown / Organic
+          </label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="prodDesc">Description</label>
+        <input id="prodDesc" class="form-control" placeholder="Fresh morning harvest, hand-picked">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Publish Product</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 12px;">Post Local Employment Task</h2>
+    <form onsubmit="addFarmerJob(event)">
+      <div class="form-group">
+        <label for="jobTitle">Task Title</label>
+        <input id="jobTitle" class="form-control" required placeholder="e.g. Wheat Cleaning &amp; Bagging">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="jobType">Task Type</label>
+          <select id="jobType" class="form-control">
+            <option>Cleaning &amp; Grading</option>
+            <option>Sorting &amp; Packing</option>
+            <option>Processing</option>
+            <option>Harvest Support</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="jobWage">Daily Wage (₹)</label>
+          <input id="jobWage" type="number" min="100" class="form-control" value="550" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="jobSlots">Workers Needed</label>
+          <input id="jobSlots" type="number" min="1" class="form-control" value="3" required>
+        </div>
+        <div class="form-group">
+          <label for="jobDate">Work Date</label>
+          <input id="jobDate" type="date" class="form-control" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="jobDesc">Details</label>
+        <input id="jobDesc" class="form-control" placeholder="Morning shift 7 AM to 1 PM, tea included">
+      </div>
+      <button type="submit" class="btn btn-harvest" style="width:100%;">Post Local Work Opportunity</button>
+    </form>
+  </div>
+</section>
+
+<section class="card" style="margin-top:22px;">
+  <h2 style="margin:0 0 12px;">Your Produce Inventory &amp; Freshness</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Freshness</th><th>Profit vs Mandi</th><th>Price (₹)</th><th>Stock</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>
+            <strong>{{ p.name }}</strong>
+            <div style="font-size:0.78rem; color:var(--muted);">{{ p.category }} · {{ p.expiry_text }}</div>
+          </td>
+          <td><span class="badge {% if p.urgency == 'critical' %}badge-critical{% else %}badge-ultra{% endif %}">{{ p.freshness_score }}% ({{ p.badge }})</span></td>
+          <td>
+            <div style="font-size:0.82rem; color:#15803d; font-weight:700;">Net ₹{{ p.farmer_net_price }} (+{{ p.profit_gain_pct|int }}%)</div>
+            <div style="font-size:0.76rem; color:var(--muted);">Mandi ₹{{ p.mandi_price|int }} · Retail ₹{{ p.retail_price|int }}</div>
+          </td>
+          <td><input id="price-{{ p.id }}" type="number" step="0.5" value="{{ p.price }}" class="form-control" style="width:90px;"></td>
+          <td><input id="stock-{{ p.id }}" type="number" step="0.5" value="{{ p.stock_qty }}" class="form-control" style="width:90px;"></td>
+          <td style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="updateProduct({{ p.id }})">Save</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct({{ p.id }})">Delete</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="color:var(--muted);">No products yet. Add your first harvest above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" style="margin-top:22px;">
+  <h2 style="margin:0 0 12px;">Customer Orders &amp; Fulfilment Status</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Items</th><th>Fulfilment</th><th>Subtotal</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><strong>{{ o.order_code }}</strong></td>
+          <td>{{ o.customer_name }}<div style="font-size:0.78rem; color:var(--muted);">{{ o.customer_phone }}</div></td>
+          <td>
+            {% for i in o.order_items %}
+              <div>{{ i.product_name }} × {{ i.quantity }}</div>
+            {% endfor %}
+          </td>
+          <td>{{ o.fulfilment_type|title }} ({{ o.distance_km }} km · {{ o.payment_method|upper }})<div style="font-size:0.76rem; color:var(--muted);">{{ o.pickup_slot }}</div></td>
+          <td><strong>₹{{ o.farmer_subtotal }}</strong></td>
+          <td>
+            <select class="form-control" style="min-width:155px;" onchange="updateOrderStatus({{ o.id }}, this.value)">
+              {% for st in ["Pending", "Confirmed", "Ready for Pickup", "Out for Delivery", "Completed", "Cancelled"] %}
+                <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="color:var(--muted);">No customer orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="rentSection" class="grid-2" style="margin-top:22px; align-items:start;">
+  <div class="card">
+    <h2 style="margin:0 0 12px;">List Farm Machine for Rent</h2>
+    <form onsubmit="addFarmerMachine(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rentMachineName">Machine / Tool Name</label>
+          <input id="rentMachineName" class="form-control" required placeholder="e.g. Tractor Rotavator / Chaff Cutter">
+        </div>
+        <div class="form-group">
+          <label for="rentMachineCat">Category</label>
+          <select id="rentMachineCat" class="form-control">
+            {% for c in rental_categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rentHr">Hourly Rate (₹/hr)</label>
+          <input id="rentHr" type="number" min="50" class="form-control" value="250" required>
+        </div>
+        <div class="form-group">
+          <label for="rentDay">Daily Rate (₹/day)</label>
+          <input id="rentDay" type="number" min="100" class="form-control" value="1200" required>
+        </div>
+        <div class="form-group">
+          <label for="rentDep">Security Deposit (₹)</label>
+          <input id="rentDep" type="number" min="0" class="form-control" value="500">
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input id="rentOp" type="checkbox"> Skilled Operator Included
+        </label>
+      </div>
+      <div class="form-group">
+        <label for="rentDesc">Specifications &amp; Notes</label>
+        <input id="rentDesc" class="form-control" placeholder="Fuel terms, horsepower, pickup/delivery details">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">List Machinery on Rentals</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 12px;">Your Listed Machinery &amp; Bookings</h2>
+    <div class="table-wrap" style="margin-bottom:14px;">
+      <table>
+        <thead><tr><th>Machine</th><th>Rates</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for m in rentals %}
+          <tr>
+            <td><strong>{{ m.machine_name }}</strong><div style="font-size:0.76rem; color:var(--muted);">{{ m.category }}</div></td>
+            <td>₹{{ m.rate_per_hour|int }}/hr · ₹{{ m.rate_per_day|int }}/day</td>
+            <td><span class="badge {% if m.available %}badge-ultra{% else %}badge-critical{% endif %}">{% if m.available %}Available{% else %}Booked{% endif %}</span></td>
+            <td><button type="button" class="btn btn-secondary btn-sm" onclick="toggleMachineAvailability({{ m.id }})">Toggle</button></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--muted);">No machinery listed yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if rental_bookings %}
+    <h3 style="margin:0 0 8px; font-size:0.95rem;">Incoming Rental Bookings</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Machine</th><th>Renter</th><th>Rent</th></tr></thead>
+        <tbody>
+          {% for rb in rental_bookings %}
+          <tr>
+            <td><strong>{{ rb.booking_code }}</strong></td>
+            <td>{{ rb.machine_name }}</td>
+            <td>{{ rb.renter_name }} ({{ rb.renter_phone }})</td>
+            <td><strong>₹{{ rb.total_rent|int }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function demoFarmerLogin() {
+  const res = await fetch("/api/farmer/demo", { method: "POST" });
+  if (res.ok) window.location.reload();
+}
+
+async function farmerLogin(e) {
+  e.preventDefault();
+  const res = await fetch("/api/farmer/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: document.getElementById("loginEmail").value,
+      password: document.getElementById("loginPassword").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Login failed.");
+  window.location.reload();
+}
+
+async function farmerRegister(e) {
+  e.preventDefault();
+  const res = await fetch("/api/farmer/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: document.getElementById("regName").value,
+      farm_name: document.getElementById("regFarm").value,
+      phone: document.getElementById("regPhone").value,
+      village: document.getElementById("regVillage").value,
+      email: document.getElementById("regEmail").value,
+      password: document.getElementById("regPassword").value,
+      distance_km: document.getElementById("regDist").value,
+      story: document.getElementById("regStory").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Registration failed.");
+  window.location.reload();
+}
+
+async function farmerLogout() {
+  await fetch("/api/farmer/logout", { method: "POST" });
+  window.location.reload();
+}
+
+async function addFarmerProduct(e) {
+  e.preventDefault();
+  const res = await fetch("/api/farmer/products", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: document.getElementById("prodName").value,
+      category: document.getElementById("prodCategory").value,
+      price: document.getElementById("prodPrice").value,
+      unit: document.getElementById("prodUnit").value,
+      stock_qty: document.getElementById("prodStock").value,
+      shelf_life_hours: document.getElementById("prodShelf").value,
+      is_organic: document.getElementById("prodOrganic").checked,
+      description: document.getElementById("prodDesc").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Could not add product.");
+  showToast("Product published!");
+  setTimeout(() => window.location.reload(), 600);
+}
+
+async function updateProduct(id) {
+  const res = await fetch(`/api/farmer/products/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      price: document.getElementById(`price-${id}`).value,
+      stock_qty: document.getElementById(`stock-${id}`).value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Update failed.");
+  showToast("Product updated!");
+}
+
+async function deleteProduct(id) {
+  const res = await fetch(`/api/farmer/products/${id}`, { method: "DELETE" });
+  if (res.ok) window.location.reload();
+}
+
+async function updateOrderStatus(orderId, status) {
+  const res = await fetch(`/api/farmer/orders/${orderId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Status update failed.");
+  showToast(`Order updated to ${data.status}`);
+}
+
+async function addFarmerJob(e) {
+  e.preventDefault();
+  const res = await fetch("/api/jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("jobTitle").value,
+      task_type: document.getElementById("jobType").value,
+      wage_per_day: document.getElementById("jobWage").value,
+      slots_total: document.getElementById("jobSlots").value,
+      work_date: document.getElementById("jobDate").value,
+      description: document.getElementById("jobDesc").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Could not post job.");
+  showToast("Local work task posted!");
+}
+
+async function addFarmerMachine(e) {
+  e.preventDefault();
+  const res = await fetch("/api/rentals", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      machine_name: document.getElementById("rentMachineName").value,
+      category: document.getElementById("rentMachineCat").value,
+      rate_per_hour: document.getElementById("rentHr").value,
+      rate_per_day: document.getElementById("rentDay").value,
+      security_deposit: document.getElementById("rentDep").value,
+      operator_included: document.getElementById("rentOp").checked,
+      description: document.getElementById("rentDesc").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Could not list machinery.");
+  showToast("Machine listed for rent!");
+  setTimeout(() => window.location.reload(), 600);
+}
+
+async function toggleMachineAvailability(id) {
+  const res = await fetch(`/api/rentals/${id}/toggle`, { method: "PATCH" });
+  if (res.ok) window.location.reload();
+}
+
+let __advisorTimer = null;
+function refreshPriceAdvisor() {
+  clearTimeout(__advisorTimer);
+  __advisorTimer = setTimeout(async () => {
+    const name = document.getElementById("prodName")?.value.trim() || "";
+    const cat = document.getElementById("prodCategory")?.value || "Vegetables";
+    const price = document.getElementById("prodPrice")?.value || "";
+    const box = document.getElementById("priceAdvisorBox");
+    if (!box || (!name && !price)) {
+      if (box) box.style.display = "none";
+      return;
+    }
+    const qs = new URLSearchParams({ name, category: cat, price });
+    const res = await fetch(`/api/price-advisor?${qs.toString()}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="summary-line">
+        <strong>Regional Price &amp; Profit Advisor (Pune APMC)</strong>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('prodPrice').value='${d.suggested_price}'; refreshPriceAdvisor();">
+          Use Fair Price ₹${d.suggested_price}
+        </button>
+      </div>
+      <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">
+        Mandi Farmgate: <strong>₹${d.mandi_price}</strong> · City Retail: <strong>₹${d.retail_price}</strong>
+      </div>
+      <div style="font-size:0.84rem; color:#15803d; font-weight:700; margin-top:4px;">
+        Your Net Take-Home (95%): ₹${d.farmer_net_price} (+₹${d.extra_profit_per_unit} / +${d.profit_gain_pct}% extra vs mandi) · Customer saves ₹${d.customer_savings_per_unit}
+      </div>
+    `;
+  }, 180);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const jd = document.getElementById("jobDate");
+  if (jd && !jd.value) {
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+    jd.value = tomorrow;
+  }
+});
+</script>
+{% endblock %}

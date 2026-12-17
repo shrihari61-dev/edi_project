@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Farm Machinery &amp; Equipment Rentals{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0; background:linear-gradient(120deg, #eef6f0, #fff);">
+  <span class="badge badge-ultra" style="width:fit-content;" data-i18n="rentals_badge">शेती यांत्रिकीकरण · कमी खर्चात आधुनिक साधने</span>
+  <h1 style="margin:8px 0 6px;" data-i18n="rentals_title">शेती अवजारे व यंत्रे भाड्याने (Equipment Rentals)</h1>
+  <p style="margin:0 0 12px; color:var(--muted);" data-i18n="rentals_desc">
+    मोठे यंत्र विकत घेण्याऐवजी जवळच्या शेतकऱ्यांकडून ट्रॅक्टर, पॉवर टिलर, फवारणी पंप व धान्य प्रतवारी यंत्र तासाला किंवा दिवसाच्या भाड्याने घ्या.
+  </p>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('farmer_portal') }}#rentSection" class="btn btn-primary btn-sm" data-i18n="rentals_list_cta">+ तुमचे यंत्र भाड्याने लावा</a>
+  </div>
+</section>
+
+<section class="toolbar">
+  <div class="search-row">
+    <div class="search-input-wrap">
+      <span>🚜</span>
+      <input id="rentalSearch" type="text"
+             data-i18n-placeholder="rentals_search_ph"
+             placeholder="ट्रॅक्टर, टिलर, फवारणी पंप, मुळशी शोधा..."
+             oninput="filterRentals()">
+    </div>
+  </div>
+  <div class="category-pills" id="rentalCatPills">
+    {% for cat in rental_categories %}
+    <button type="button"
+            class="pill-btn {% if loop.first %}active{% endif %}"
+            data-rcat="{{ cat }}"
+            onclick="selectRentalCat('{{ cat }}', this)">
+      {{ cat }}
+    </button>
+    {% endfor %}
+  </div>
+</section>
+
+<section id="rentalGrid" class="grid-3">
+  {% for m in machines %}
+  <article class="card rental-card"
+           data-category="{{ m.category }}"
+           data-raw-name="{{ m.machine_name|e }}"
+           data-raw-desc="{{ m.description|e }}"
+           data-available="{{ 1 if m.available else 0 }}"
+           data-operator="{{ 1 if m.operator_included else 0 }}"
+           data-deposit="{{ m.security_deposit|int }}"
+           data-hr="{{ m.rate_per_hour|int }}"
+           data-day="{{ m.rate_per_day|int }}"
+           data-search="{{ (m.machine_name ~ ' ' ~ m.category ~ ' ' ~ m.village ~ ' ' ~ m.farm_name ~ ' ' ~ m.description)|lower }}">
+    <div class="product-top">
+      <span class="badge {% if m.available %}badge-ultra{% else %}badge-critical{% endif %}" data-avail-badge>
+        {% if m.available %}Available Now{% else %}Currently Booked{% endif %}
+      </span>
+      <span class="badge badge-cat" data-rcat-badge>{{ m.category }}</span>
+    </div>
+
+    <div>
+      <h3 class="product-title" data-rental-title>{{ m.machine_name }}</h3>
+      <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">
+        <a href="{{ url_for('farmer_public_profile', farmer_id=m.owner_farmer_id) }}"><strong>{{ m.farm_name }}</strong></a>
+        · {{ m.village }} ({{ m.distance_km }} km)
+      </div>
+    </div>
+
+    <p class="product-desc" data-rental-desc>{{ m.description }}</p>
+
+    <div class="profit-strip">
+      <span data-op-text>{% if m.operator_included %}👷 Operator Included{% else %}🔧 Self-Operate{% endif %}</span>
+      <span class="sav" data-dep-text>Deposit: ₹{{ m.security_deposit|int }}</span>
+    </div>
+
+    <div class="meta-row">
+      <span data-hr-text>Hourly: <strong>₹{{ m.rate_per_hour|int }}/hr</strong></span>
+      <span data-day-text>Daily: <strong>₹{{ m.rate_per_day|int }}/day</strong></span>
+    </div>
+
+    <div class="price-row">
+      <a href="tel:{{ m.owner_phone }}" class="btn btn-secondary btn-sm">📞 {{ m.owner_phone }}</a>
+      {% if m.available %}
+      <button type="button" class="btn btn-primary btn-sm"
+              onclick='openRentModal({{ {"id": m.id, "name": m.machine_name, "hr": m.rate_per_hour, "day": m.rate_per_day, "dep": m.security_deposit, "op": m.operator_included}|tojson }})'
+              data-i18n="rentals_book_btn">
+        भाड्याने बुक करा
+      </button>
+      {% else %}
+      <button type="button" class="btn btn-secondary btn-sm" disabled>Booked</button>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+{% if recent_bookings %}
+<section class="card" style="margin-top:26px;">
+  <h2 style="margin:0 0 12px;" data-i18n="rentals_recent_title">अलीकडील यंत्र बुकिंग्ज (Recent Bookings)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="rent_th_code">Code</th>
+          <th data-i18n="rent_th_machine">Machine</th>
+          <th data-i18n="rent_th_renter">Renter</th>
+          <th data-i18n="rent_th_schedule">Schedule</th>
+          <th data-i18n="rent_th_total">Total Rent</th>
+          <th data-i18n="rent_th_status">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+        <tr>
+          <td><strong>{{ b.booking_code }}</strong></td>
+          <td>{{ b.machine_name }}</td>
+          <td>{{ b.renter_name }} ({{ b.renter_village }})</td>
+          <td>{{ b.duration|int if b.duration == b.duration|int else b.duration }} {{ b.rental_unit }}(s) · {{ b.start_date }}</td>
+          <td><strong>₹{{ b.total_rent|int }}</strong></td>
+          <td><span class="badge badge-ultra">{{ b.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<!-- Booking Modal -->
+<div id="rentModal" class="modal-backdrop" onclick="if(event.target===this) closeRentModal()">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="rentModalTitle" style="margin:0;">Book Farm Machinery</h3>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeRentModal()">✕</button>
+    </div>
+    <div id="rentReceiptBox" style="display:none; margin-bottom:12px;"></div>
+    <form id="rentBookingForm" onsubmit="submitRentalBooking(event)">
+      <input type="hidden" id="rentMachineId">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rentName" data-i18n="rent_name_label">Your Name</label>
+          <input id="rentName" class="form-control" required placeholder="e.g. Prakash Mane">
+        </div>
+        <div class="form-group">
+          <label for="rentPhone" data-i18n="cust_phone_label">Phone Number</label>
+          <input id="rentPhone" class="form-control" required placeholder="10-digit mobile">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rentVillage" data-i18n="rent_village_label">Farm Village / Area</label>
+          <input id="rentVillage" class="form-control" required placeholder="e.g. Mulshi">
+        </div>
+        <div class="form-group">
+          <label for="rentDate" data-i18n="rent_date_label">Start Date</label>
+          <input id="rentDate" type="date" class="form-control" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rentUnit" data-i18n="rent_basis_label">Rent Basis</label>
+          <select id="rentUnit" class="form-control" onchange="updateRentEstimate()">
+            <option value="hour" data-i18n="rent_hourly_opt">Hourly</option>
+            <option value="day" selected data-i18n="rent_daily_opt">Daily</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rentDuration" data-i18n="rent_dur_label">Duration (Hours / Days)</label>
+          <input id="rentDuration" type="number" step="0.5" min="1" value="1" class="form-control" required oninput="updateRentEstimate()">
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-line"><span data-i18n="rent_calc_label">Calculated Rent</span><strong id="rentCalcTotal">₹0</strong></div>
+        <div class="summary-line"><span data-i18n="rent_dep_label">Refundable Security Deposit</span><strong id="rentCalcDeposit">₹0</strong></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="rent_confirm_btn">Confirm Machine Booking</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeRentalCat = "All";
+let currentRentRates = { hr: 0, day: 0, dep: 0 };
+
+function selectRentalCat(cat, btn) {
+  activeRentalCat = cat;
+  document.querySelectorAll("#rentalCatPills .pill-btn").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  filterRentals();
+}
+
+function filterRentals() {
+  const q = (document.getElementById("rentalSearch")?.value || "").trim().toLowerCase();
+  document.querySelectorAll(".rental-card").forEach((card) => {
+    const catOk = activeRentalCat === "All" || card.dataset.category === activeRentalCat;
+    const text = (card.dataset.search || "") + " " + (card.querySelector("[data-rental-title]")?.textContent || "").toLowerCase();
+    const textOk = !q || text.includes(q);
+    card.style.display = catOk && textOk ? "flex" : "none";
+  });
+}
+
+function openRentModal(machine) {
+  document.getElementById("rentMachineId").value = machine.id;
+  const lang = localStorage.getItem("kisync_lang") || "mr";
+  const tr = typeof translateMachineText === "function" ? translateMachineText(machine.name, "", lang) : { name: machine.name };
+  document.getElementById("rentModalTitle").textContent = tr.name;
+  currentRentRates = { hr: Number(machine.hr), day: Number(machine.day), dep: Number(machine.dep) };
+  document.getElementById("rentReceiptBox").style.display = "none";
+  document.getElementById("rentBookingForm").style.display = "block";
+  const d = document.getElementById("rentDate");
+  if (d && !d.value) d.value = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+  updateRentEstimate();
+  document.getElementById("rentModal").classList.add("open");
+}
+
+function closeRentModal() {
+  document.getElementById("rentModal")?.classList.remove("open");
+}
+
+function updateRentEstimate() {
+  const unit = document.getElementById("rentUnit").value;
+  const dur = parseFloat(document.getElementById("rentDuration").value || "1");
+  const rate = unit === "hour" ? currentRentRates.hr : currentRentRates.day;
+  document.getElementById("rentCalcTotal").textContent = `₹${(rate * Math.max(0, dur)).toFixed(0)}`;
+  document.getElementById("rentCalcDeposit").textContent = `₹${currentRentRates.dep.toFixed(0)}`;
+}
+
+async function submitRentalBooking(e) {
+  e.preventDefault();
+  const mid = document.getElementById("rentMachineId").value;
+  const payload = {
+    renter_name: document.getElementById("rentName").value.trim(),
+    renter_phone: document.getElementById("rentPhone").value.trim(),
+    renter_village: document.getElementById("rentVillage").value.trim(),
+    start_date: document.getElementById("rentDate").value,
+    rental_unit: document.getElementById("rentUnit").value,
+    duration: parseFloat(document.getElementById("rentDuration").value || "1"),
+  };
+
+  const res = await fetch(`/api/rentals/${mid}/book`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Booking failed.");
+
+  document.getElementById("rentBookingForm").style.display = "none";
+  const box = document.getElementById("rentReceiptBox");
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="summary-box" style="background:var(--accent-soft); border:1px solid var(--accent);">
+      <strong>Booking Confirmed! Code: ${escapeHtml(data.booking_code)}</strong>
+      <p style="margin:6px 0 0; font-size:0.86rem;">
+        ${escapeHtml(data.machine_name)} · ${data.duration} ${escapeHtml(data.rental_unit)}(s) starting ${escapeHtml(data.start_date)} · Total Rent: <strong>₹${data.total_rent}</strong>
+      </p>
+    </div>
+  `;
+  showToast(`Booked! Code: ${data.booking_code}`);
+}
+</script>
+{% endblock %}

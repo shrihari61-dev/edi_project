@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.farm_name }} — KISYNC Farm Profile{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;">
+    <div style="flex:1; min-width:260px;">
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <span class="badge badge-ultra">{% if profile.verified %}Verified KISYNC Farm ✓{% else %}Local Partner Farm{% endif %}</span>
+        <span class="badge badge-cat">{{ profile.village }}, {{ profile.city }} · {{ profile.distance_km }} km</span>
+      </div>
+      <h1 style="margin:0 0 6px;">{{ profile.farm_name }}</h1>
+      <p style="margin:0 0 8px; font-weight:600; color:var(--primary);">Farmer: {{ profile.name }} · Phone: {{ profile.phone }}</p>
+      <p style="margin:0; color:var(--muted);">{{ profile.story }}</p>
+    </div>
+    <div class="qr-box">
+      <img src="{{ url_for('qr_farmer', farmer_id=profile.id) }}" alt="Farmer Profile QR Code">
+      <span style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Farmer Profile QR Code</span>
+    </div>
+  </div>
+</section>
+
+<h2 style="margin:20px 0 12px;">Available Produce from {{ profile.farm_name }}</h2>
+<div class="grid-3">
+  {% for p in products %}
+  <article class="card">
+    <div class="product-top">
+      <span class="badge {% if p.urgency == 'critical' %}badge-critical{% else %}badge-ultra{% endif %}">{{ p.badge }}</span>
+      <span class="badge badge-cat">{{ p.category }}</span>
+    </div>
+    <h3 class="product-title"><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+    <p class="product-desc">{{ p.description }}</p>
+    <div class="meta-row">
+      <span>{{ p.harvest_ago }}</span>
+      <strong>{{ p.freshness_score }}% fresh</strong>
+    </div>
+    <div class="price-row">
+      <span class="price-tag">₹{{ p.price|int if p.price == p.price|int else p.price }} <span class="price-unit">/ {{ p.unit }}</span></span>
+      <button type="button" class="btn btn-primary btn-sm"
+              onclick='addToCart({{ {"id": p.id, "name": p.name, "price": p.price, "unit": p.unit, "farm_name": p.farm_name, "distance_km": p.distance_km, "stock_qty": p.stock_qty}|tojson }})'>
+        Add to Cart
+      </button>
+    </div>
+  </article>
+  {% else %}
+  <div class="card"><p style="margin:0; color:var(--muted);">No active stock listed right now.</p></div>
+  {% endfor %}
+</div>
+
+{% if tasks %}
+<h2 style="margin:26px 0 12px;">Open Local Farm Work at {{ profile.farm_name }}</h2>
+<div class="grid-2">
+  {% for t in tasks %}
+  <div class="card">
+    <span class="badge badge-cat" style="width:fit-content;">{{ t.task_type }}</span>
+    <h3 style="margin:4px 0;">{{ t.title }}</h3>
+    <p style="margin:0; color:var(--muted); font-size:0.88rem;">{{ t.description }}</p>
+    <div class="meta-row">
+      <span>Wage: <strong>₹{{ t.wage_per_day|int }}/day</strong></span>
+      <span>Date: {{ t.work_date }}</span>
+    </div>
+    <a href="{{ url_for('jobs_page') }}" class="btn btn-secondary btn-sm">Apply on Local Jobs Page</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — KISYNC Traceability &amp; Fair Pricing{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0;">
+  <div style="display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-start;">
+    <div style="flex:1; min-width:280px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <span class="badge {% if product.urgency == 'critical' %}badge-critical{% else %}badge-ultra{% endif %}">{{ product.badge }}</span>
+        <span class="badge badge-cat">{{ product.category }}</span>
+        {% if product.is_organic %}<span class="badge badge-organic">Naturally Grown</span>{% endif %}
+      </div>
+      <h1 style="margin:0 0 8px;">{{ product.name }}</h1>
+      <p style="margin:0 0 12px; color:var(--muted);">{{ product.description }}</p>
+
+      <div class="profit-strip" style="margin-bottom:12px;">
+        <span>
+          <strong>Fair Direct Pricing Breakdown:</strong>
+          Mandi Farmgate ₹{{ product.mandi_price }} → <strong>KISYNC Price ₹{{ product.price }}</strong> (Farmer nets ₹{{ product.farmer_net_price }}, <strong>+{{ product.profit_gain_pct }}% extra profit</strong>)
+        </span>
+        <span class="sav">City Retail ~₹{{ product.retail_price }} · You Save ₹{{ product.customer_savings_per_unit }}/{{ product.unit }}</span>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-line"><span>Farm Source</span><a href="{{ url_for('farmer_public_profile', farmer_id=product.farmer_id) }}"><strong>{{ product.farm_name }} ({{ product.village }})</strong></a></div>
+        <div class="summary-line"><span>Farmer Direct Contact</span><a href="tel:{{ product.farmer_phone }}"><strong>📞 {{ product.farmer_phone }}</strong></a></div>
+        <div class="summary-line"><span>Harvest Timing</span><strong>{{ product.harvest_ago }}</strong></div>
+        <div class="summary-line"><span>Freshness Score</span><strong>{{ product.freshness_score }}% ({{ product.expiry_text }})</strong></div>
+        <div class="summary-line"><span>Available Stock</span><strong>{{ product.stock_qty }} {{ product.unit }}</strong></div>
+        <div class="summary-line"><span>Pickup / Delivery</span><strong>Pickup ₹0 · Delivery ₹{{ product.est_delivery_fee|int }} ({{ product.delivery_slab }})</strong></div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <span class="price-tag" style="font-size:1.5rem;">₹{{ product.price|int if product.price == product.price|int else product.price }} <span class="price-unit">/ {{ product.unit }}</span></span>
+        <button type="button" class="btn btn-primary"
+                onclick='addToCart({{ {"id": product.id, "name": product.name, "price": product.price, "unit": product.unit, "farm_name": product.farm_name, "distance_km": product.distance_km, "stock_qty": product.stock_qty}|tojson }})'>
+          Add to Cart
+        </button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Marketplace</a>
+      </div>
+    </div>
+
+    <div class="qr-box">
+      <img src="{{ url_for('qr_product', product_id=product.id) }}" alt="Product Traceability QR">
+      <span style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Product Traceability QR</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

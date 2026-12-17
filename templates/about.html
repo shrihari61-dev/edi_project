@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}About KISYNC — EDI Project Architecture &amp; Scope{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0;">
+  <span class="badge badge-ultra" style="width:fit-content;">VIT Pune · DESH · Group No. 9</span>
+  <h1 style="margin:8px 0 6px;" data-i18n="about_title">किसिंक (KISYNC) — शेतकरी-ते-ग्राहक डिजिटल बाजारपेठ</h1>
+  <p style="margin:0; color:var(--muted);" data-i18n="about_sub">
+    अभियांत्रिकी डिझाइन व नाविन्य (EDI) प्रकल्प · शैक्षणिक वर्ष २०२६–२७ · AI-DS-E · मार्गदर्शक: प्रा. गजानन वि. घुगे
+  </p>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <h2 style="margin:0 0 10px;">Implemented in Current Prototype</h2>
+    <ul style="margin:0; padding-left:18px; line-height:1.7;">
+      <li><strong>Flask + SQLite Backend:</strong> Full relational database (<code>farmers</code>, <code>products</code>, <code>orders</code>, <code>order_items</code>, <code>demand_requests</code>, <code>employment_tasks</code>, <code>job_applications</code>).</li>
+      <li><strong>Farmer Portal &amp; Auth:</strong> Registration, login, demo login, product CRUD, order status workflow, and sales/wastage metrics.</li>
+      <li><strong>Smart Demand &amp; Supply Aggregation:</strong> Multi-farmer supply splitting, freshness/expiry priority scoring, and transparent "Why Recommended" explanations.</li>
+      <li><strong>Transparent Fulfilment:</strong> Zero-fee pickup vs configurable distance-based delivery slabs shown before confirmation; stock reserved on order confirm.</li>
+      <li><strong>QR Codes &amp; Accessibility:</strong> Live SVG QR codes for farms &amp; products, English/Hindi/Marathi switcher, and Web Speech API voice search.</li>
+      <li><strong>Local Employment Board:</strong> Farmers post cleaning, sorting, grading &amp; processing tasks with live slot tracking.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 10px;">Planned Future Enhancements</h2>
+    <ul style="margin:0; padding-left:18px; line-height:1.7;">
+      <li><strong>Live Road-Distance Routing:</strong> Integration with Google Maps Platform API for real-time road distance &amp; hybrid transport partner dispatch.</li>
+      <li><strong>Cloud Database Migration:</strong> Scaling SQLite prototype to hosted PostgreSQL / Supabase across multiple cities and nearby villages.</li>
+      <li><strong>Live UPI / Payment Gateway:</strong> Real payment gateway webhooks replacing simulated online checkout option.</li>
+      <li><strong>Optional Farmer Verification Workflow:</strong> Document verification and FPO/cooperative onboarding badges.</li>
+    </ul>
+    <div class="summary-box" style="margin-top:14px;">
+      <strong>Business Model &amp; Sustainability</strong>
+      <p style="margin:4px 0 0; font-size:0.86rem;">
+        {{ commission_pct }}% platform commission on completed orders + customer-paid transparent distance delivery fees + local delivery partner integrations.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="card" style="margin-top:20px;">
+  <h2 style="margin:0 0 10px;">System Block Diagram</h2>
+  <p style="margin:0; font-size:0.94rem; color:var(--primary); font-weight:600;">
+    Farmer / Customer → KISYNC Mobile-Friendly Web Interface (EN/HI/MR + Voice + QR) → Product Search · Cart · Smart Match · Pickup/Delivery Choice → Application Logic &amp; Distance-Based Fee / Freshness Scoring → SQLite Database (Farmers · Products · Orders · Demand · Jobs) → Farmer Reviews Order &amp; Arranges Pickup/Delivery
+  </p>
+</section>
+{% endblock %}

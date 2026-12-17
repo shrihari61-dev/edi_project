@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Regional Farmer-to-Customer Marketplace{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="hero-pill" data-i18n="hero_pill">थेट शेतकरी-ते-ग्राहक प्रादेशिक कृषी बाजारपेठ (पुणे परिसर)</span>
+    <h1 data-i18n="hero_title">ताजा स्थानिक शेतमाल, थेट जवळच्या शेतातून तुमच्या घरी — मध्यस्थांशिवाय!</h1>
+    <p data-i18n="hero_desc">
+      शेतकऱ्यांना बाजारभावापेक्षा जास्त नफा आणि ग्राहकांना रास्त दरात ताजे अन्न. मोफत शेत-पिकअप किंवा अंतरानुसार पारदर्शक डिलिव्हरी निवडा.
+    </p>
+    <div class="hero-cta">
+      <a href="{{ url_for('smart_match_page') }}" class="btn btn-harvest" data-i18n="hero_cta_match">स्मार्ट मागणी-पुरवठा जुळवणी</a>
+      <a href="{{ url_for('farmer_portal') }}" class="btn btn-secondary" data-i18n="hero_cta_farmer">शेतकरी डॅशबोर्ड</a>
+      <a href="#farmQrSection" class="btn btn-secondary" data-i18n="hero_cta_qr">शेत QR कोड पहा</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-tile">
+      <span class="stat-value">{{ stats.farmers }}</span>
+      <span class="stat-label" data-i18n="stat_farmers">स्थानिक शेतकरी</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stats.products }}</span>
+      <span class="stat-label" data-i18n="stat_products">ताजी उत्पादने</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stats.orders }}</span>
+      <span class="stat-label" data-i18n="stat_orders">थेट ऑर्डर्स</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-value">{{ stats.jobs }}</span>
+      <span class="stat-label" data-i18n="stat_jobs">स्थानिक रोजगार कामे</span>
+    </div>
+  </div>
+</section>
+
+<section class="how-grid" aria-label="How KISYNC works">
+  <div class="how-step">
+    <h3 data-i18n="how_1_title">१. ताजा शेतमाल निवडा</h3>
+    <p data-i18n="how_1_desc">मुळशी, वेल्हे, बारामती रोड व पुरंदरमधील शेतकऱ्यांचा ताजा माल थेट पहा.</p>
+  </div>
+  <div class="how-step">
+    <h3 data-i18n="how_2_title">२. शेतकरी नफा व बचत पहा</h3>
+    <p data-i18n="how_2_desc">मध्यस्थ मंडी दरापेक्षा शेतकऱ्यांना किती जास्त नफा मिळतो हे प्रत्येक मालावर स्पष्ट दिसते.</p>
+  </div>
+  <div class="how-step">
+    <h3 data-i18n="how_3_title">३. पिकअप किंवा डिलिव्हरी निवडा</h3>
+    <p data-i18n="how_3_desc">शेत पिकअप ₹0 किंवा अंतरानुसार स्पष्ट डिलिव्हरी शुल्क व वेळेचा स्लॉट निवडा.</p>
+  </div>
+</section>
+
+<section class="toolbar">
+  <div class="search-row">
+    <div class="search-input-wrap">
+      <span>🔍</span>
+      <input id="marketSearch" type="text"
+             data-i18n-placeholder="search_placeholder"
+             placeholder="कांदा, टोमॅटो, बटाटा, दूध, तांदूळ, मुळशी शोधा..."
+             oninput="filterMarketplace()">
+      <button id="voiceSearchBtn" type="button" class="voice-btn"
+              onclick="startVoiceSearch('marketSearch', filterMarketplace)"
+              data-i18n="voice_btn">
+        आवाजाने शोधा
+      </button>
+    </div>
+    <select id="regionSelect" class="lang-select" onchange="filterMarketplace()" aria-label="Filter by region">
+      {% for reg in regions %}
+      <option value="{{ reg }}">{{ reg }}</option>
+      {% endfor %}
+    </select>
+    <select id="sortSelect" class="lang-select" onchange="filterMarketplace()" aria-label="Sort produce">
+      <option value="freshness" data-i18n="sort_freshness">Sort: Freshness &amp; Wastage Priority</option>
+      <option value="profit" data-i18n="sort_profit">Sort: Highest Farmer Gain %</option>
+      <option value="price_asc" data-i18n="sort_price_asc">Sort: Price Low → High</option>
+      <option value="distance" data-i18n="sort_distance">Sort: Nearest Farm First</option>
+    </select>
+  </div>
+
+  <div class="category-pills" id="categoryPills">
+    {% for cat in categories %}
+      <button type="button"
+              class="pill-btn {% if loop.first %}active{% endif %}"
+              data-cat="{{ cat }}"
+              onclick="selectCategory('{{ cat }}', this)">
+        {{ cat }}
+      </button>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="section-header">
+  <div>
+    <h2 data-i18n="market_heading">तुमच्या परिसरातील ताजा शेतमाल</h2>
+    <span style="font-size:0.86rem; color:var(--muted);" data-i18n="market_sub">
+      अन्न वाया जाऊ नये म्हणून ताजेपणा व मुदतीनुसार प्राधान्यक्रम
+    </span>
+  </div>
+  <span id="resultCount" style="font-size:0.88rem; color:var(--muted); font-weight:600;">
+    Showing {{ products|length }} items
+  </span>
+</div>
+
+<section id="productGrid" class="grid-3">
+  {% for p in products %}
+  <article class="card product-card"
+           data-category="{{ p.category }}"
+           data-region="{{ p.village }}"
+           data-raw-name="{{ p.name|e }}"
+           data-raw-desc="{{ p.description|e }}"
+           data-urgency="{{ p.urgency }}"
+           data-hours-ago="{{ p.hours_since_harvest }}"
+           data-hours-left="{{ p.hours_left }}"
+           data-net-price="{{ p.farmer_net_price|int }}"
+           data-mandi-price="{{ p.mandi_price|int }}"
+           data-cust-savings="{{ p.customer_savings_per_unit|int }}"
+           data-stock="{{ p.stock_qty|int if p.stock_qty == p.stock_qty|int else p.stock_qty }}"
+           data-unit="{{ p.unit|e }}"
+           data-est-fee="{{ p.est_delivery_fee|int }}"
+           data-search="{{ (p.name ~ ' ' ~ p.category ~ ' ' ~ p.farm_name ~ ' ' ~ p.village ~ ' ' ~ p.description ~ (' organic' if p.is_organic else ''))|lower }}"
+           data-price="{{ p.price }}"
+           data-distance="{{ p.distance_km }}"
+           data-freshness="{{ p.freshness_score }}"
+           data-profit="{{ p.profit_gain_pct|int }}"
+           data-critical="{{ 1 if p.urgency == 'critical' else 0 }}">
+    <div class="product-top">
+      <span class="badge {% if p.urgency == 'critical' %}badge-critical{% elif p.urgency == 'ultra' %}badge-ultra{% else %}badge-fresh{% endif %}" data-urgency-badge>
+        {{ p.badge }}
+      </span>
+      <span class="badge badge-cat" data-cat-badge>{{ p.category }}</span>
+    </div>
+
+    <div>
+      <h3 class="product-title">
+        <a href="{{ url_for('product_detail', product_id=p.id) }}" data-prod-title>{{ p.name }}</a>
+      </h3>
+      <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">
+        <a href="{{ url_for('farmer_public_profile', farmer_id=p.farmer_id) }}"><strong>{{ p.farm_name }}</strong></a>
+        {% if p.verified %}✓{% endif %} · {{ p.village }} ({{ p.distance_km }} km)
+      </div>
+    </div>
+
+    <p class="product-desc" data-prod-desc>{{ p.description }}</p>
+
+    <div class="profit-strip" data-profit-strip>
+      <span>👨‍🌾 Farmer nets <strong>₹{{ p.farmer_net_price|int }}</strong> (+{{ p.profit_gain_pct|int }}% vs mandi ₹{{ p.mandi_price|int }})</span>
+      {% if p.customer_savings_per_unit > 0 %}
+      <span class="sav">Save ₹{{ p.customer_savings_per_unit|int }}/{{ p.unit }}</span>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="meta-row" style="margin-bottom:5px;">
+        <span data-harvest-text>{{ p.harvest_ago }}</span>
+        <strong data-fresh-text>{{ p.freshness_score }}% fresh · {{ p.expiry_text }}</strong>
+      </div>
+      <div class="freshness-bar-wrap">
+        <div class="freshness-bar" style="width: {{ p.freshness_score }}%;"></div>
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <span data-stock-text>Stock: <strong>{{ p.stock_qty|int if p.stock_qty == p.stock_qty|int else p.stock_qty }} {{ p.unit }}</strong></span>
+      <span data-delivery-text>Delivery ₹{{ p.est_delivery_fee|int }} / Pickup ₹0</span>
+    </div>
+
+    <div class="price-row">
+      <div>
+        <span class="price-tag">₹{{ p.price|int if p.price == p.price|int else p.price }}</span>
+        <span class="price-unit">/ {{ p.unit }}</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="card-qty">
+          <button type="button" onclick="stepCardQty('qty-{{ p.id }}', -1, {{ p.stock_qty }})">−</button>
+          <span id="qty-{{ p.id }}">1</span>
+          <button type="button" onclick="stepCardQty('qty-{{ p.id }}', 1, {{ p.stock_qty }})">+</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm"
+                onclick="openQrModal('{{ p.name|e }} QR', '{{ url_for('qr_product', product_id=p.id) }}', '{{ url_for('product_detail', product_id=p.id, _external=True) }}')">
+          📱 <span data-i18n="view_qr">QR</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm"
+                onclick='addCardToCart({{ {"id": p.id, "name": p.name, "price": p.price, "unit": p.unit, "farm_name": p.farm_name, "distance_km": p.distance_km, "stock_qty": p.stock_qty}|tojson }}, "qty-{{ p.id }}")'
+                data-i18n="add_to_cart">Add</button>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<!-- Visible Farm QR Code Showcase Section -->
+<section id="farmQrSection" class="card" style="margin-top:28px;">
+  <div class="section-header" style="margin-top:0;">
+    <div>
+      <h2 style="margin:0;" data-i18n="qr_section_title">शेत व उत्पादनांचे थेट QR कोड (स्कॅन करा)</h2>
+      <span style="font-size:0.86rem; color:var(--muted);" data-i18n="qr_section_sub">
+        कोणत्याही फोन कॅमेऱ्याने स्कॅन करा किंवा थेट शेत प्रोफाइल उघडून मालाची खात्री व ताजेपणा पहा.
+      </span>
+    </div>
+  </div>
+  <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+    {% for f in farmers %}
+    <div class="qr-box">
+      <img src="{{ url_for('qr_farmer', farmer_id=f.id) }}" alt="{{ f.farm_name }} QR Code">
+      <strong style="margin-top:8px; text-align:center;">{{ f.farm_name }}</strong>
+      <span style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">{{ f.name }} · {{ f.village }} ({{ f.distance_km }} km)</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+        <a href="{{ url_for('farmer_public_profile', farmer_id=f.id) }}" class="btn btn-primary btn-sm" data-i18n="qr_open_farm">शेत प्रोफाइल पहा</a>
+        <button type="button" class="btn btn-secondary btn-sm"
+                onclick="openQrModal('{{ f.farm_name|e }} QR', '{{ url_for('qr_farmer', farmer_id=f.id) }}', '{{ url_for('farmer_public_profile', farmer_id=f.id, _external=True) }}')"
+                data-i18n="qr_enlarge">मोठा QR / डाउनलोड</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" style="margin-top:26px;">
+  <h3 style="margin:0 0 8px;" data-i18n="slabs_title">पारदर्शक डिलिव्हरी व पिकअप शुल्क दर</h3>
+  <p style="margin:0 0 12px; font-size:0.88rem; color:var(--muted);" data-i18n="slabs_sub">
+    शेत / संकलन केंद्र पिकअपसाठी ₹0 शुल्क, किंवा ऑर्डर कन्फर्म करण्यापूर्वीच अंतरानुसार स्पष्ट डिलिव्हरी दर:
+  </p>
+  <div class="grid-3">
+    <div class="summary-box" style="margin:0;">
+      <strong data-i18n="slab_pickup_title">स्वतः पिकअप (Self Pickup)</strong>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--primary);">₹0</div>
+      <div style="font-size:0.8rem; color:var(--muted);" data-i18n="slab_pickup_desc">थेट शेतावरून किंवा संकलन केंद्रावरून माल घ्या</div>
+    </div>
+    {% for slab in delivery_slabs %}
+    <div class="summary-box" style="margin:0;">
+      <strong>{{ slab.label }}</strong>
+      <div style="font-size:1.1rem; font-weight:800; color:var(--primary);">₹{{ slab.fee|int }}</div>
+      <div style="font-size:0.8rem; color:var(--muted);" data-i18n="slab_note">ऑर्डर निश्चित करण्यापूर्वी स्वतंत्रपणे दाखवले जाते</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedCategory = "All";
+let currentVisibleCount = {{ products|length }};
+
+function updateVisibleCount() {
+  const countEl = document.getElementById("resultCount");
+  if (!countEl) return;
+  const suffix = typeof t === "function" ? t("showing_items") : "items shown";
+  countEl.textContent = `${currentVisibleCount} ${suffix}`;
+}
+window.updateVisibleCount = updateVisibleCount;
+
+function selectCategory(cat, btn) {
+  selectedCategory = cat;
+  document.querySelectorAll("#categoryPills .pill-btn").forEach((el) => el.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  filterMarketplace();
+}
+
+function filterMarketplace() {
+  const q = (document.getElementById("marketSearch")?.value || "").trim().toLowerCase();
+  const region = document.getElementById("regionSelect")?.value || "All Regions";
+  const sort = document.getElementById("sortSelect")?.value || "freshness";
+  const grid = document.getElementById("productGrid");
+  const cards = Array.from(grid.querySelectorAll(".product-card"));
+
+  let visible = 0;
+  cards.forEach((card) => {
+    const cat = card.dataset.category;
+    const reg = card.dataset.region;
+    const text = (card.dataset.search || "") + " " + (card.querySelector("[data-prod-title]")?.textContent || "").toLowerCase();
+    const catOk = selectedCategory === "All" || cat === selectedCategory;
+    const regOk = region === "All Regions" || reg === region;
+    const textOk = !q || text.includes(q);
+    if (catOk && regOk && textOk) {
+      card.style.display = "flex";
+      visible += 1;
+    } else {
+      card.style.display = "none";
+    }
+  });
+
+  cards.sort((a, b) => {
+    if (sort === "price_asc") return Number(a.dataset.price) - Number(b.dataset.price);
+    if (sort === "distance") return Number(a.dataset.distance) - Number(b.dataset.distance);
+    if (sort === "profit") return Number(b.dataset.profit) - Number(a.dataset.profit);
+    const critDiff = Number(b.dataset.critical) - Number(a.dataset.critical);
+    if (critDiff !== 0) return critDiff;
+    return Number(b.dataset.freshness) - Number(a.dataset.freshness);
+  });
+  cards.forEach((c) => grid.appendChild(c));
+
+  currentVisibleCount = visible;
+  updateVisibleCount();
+}
+</script>
+{% endblock %}

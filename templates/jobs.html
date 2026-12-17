@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Local Farm Employment Opportunities{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0; background:linear-gradient(120deg, #fef9eb, #fff);">
+  <span class="badge badge-critical" style="width:fit-content;" data-i18n="jobs_badge">ग्रामीण रोजगार व शेती सहाय्य</span>
+  <h1 style="margin:8px 0 6px;" data-i18n="jobs_title">स्थानिक शेती रोजगार संधी</h1>
+  <p style="margin:0; color:var(--muted);" data-i18n="jobs_desc">
+    शेतमाल विक्रीसोबतच शेतकरी धान्य स्वच्छता, निवड, प्रतवारी आणि पॅकेजिंगची कामे प्रसिद्ध करतात — ज्यातून जवळच्या मजुरांना रोजगार मिळतो.
+  </p>
+</section>
+
+<section class="grid-3">
+  {% for t in tasks %}
+  <article class="card">
+    <div class="product-top">
+      <span class="badge badge-cat">{{ t.task_type }}</span>
+      <span class="badge {% if t.status == 'Open' %}badge-ultra{% else %}badge-critical{% endif %}">
+        {{ t.status }} ({{ t.slots_filled }}/{{ t.slots_total }} filled)
+      </span>
+    </div>
+    <h3 class="product-title">{{ t.title }}</h3>
+    <div style="font-size:0.84rem; color:var(--muted);">
+      Farm: <a href="{{ url_for('farmer_public_profile', farmer_id=t.farmer_id) }}"><strong>{{ t.farm_name }}</strong></a> · {{ t.village }}
+    </div>
+    <p class="product-desc">{{ t.description }}</p>
+    <div class="meta-row">
+      <span>Date: <strong>{{ t.work_date }}</strong></span>
+      <span>Contact: {{ t.farmer_name }}</span>
+    </div>
+    <div class="price-row">
+      <span class="price-tag">₹{{ t.wage_per_day|int }} <span class="price-unit">/ day</span></span>
+      {% if t.status == 'Open' %}
+      <button type="button" class="btn btn-primary btn-sm"
+              onclick="openApplyModal({{ t.id }}, '{{ t.title|e }}')"
+              data-i18n="jobs_apply">
+        अर्ज करा
+      </button>
+      {% else %}
+      <button type="button" class="btn btn-secondary btn-sm" disabled data-i18n="jobs_filled">जागा पूर्ण</button>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<div id="applyModal" class="modal-backdrop" onclick="if(event.target===this) closeApplyModal()">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 id="applyModalTitle" style="margin:0;">Apply for Farm Task</h3>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeApplyModal()">✕</button>
+    </div>
+    <form onsubmit="submitJobApplication(event)">
+      <input type="hidden" id="applyTaskId">
+      <div class="form-group">
+        <label for="applyName">Your Full Name</label>
+        <input id="applyName" class="form-control" required placeholder="e.g. Suresh Pawar">
+      </div>
+      <div class="form-group">
+        <label for="applyPhone">Phone Number</label>
+        <input id="applyPhone" class="form-control" required placeholder="10-digit mobile number">
+      </div>
+      <div class="form-group">
+        <label for="applyNote">Experience / Availability Note</label>
+        <textarea id="applyNote" rows="2" class="form-control" placeholder="Available from 7 AM, nearby village"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Application</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openApplyModal(taskId, title) {
+  document.getElementById("applyTaskId").value = taskId;
+  document.getElementById("applyModalTitle").textContent = `Apply: ${title}`;
+  document.getElementById("applyModal").classList.add("open");
+}
+
+function closeApplyModal() {
+  document.getElementById("applyModal").classList.remove("open");
+}
+
+async function submitJobApplication(e) {
+  e.preventDefault();
+  const taskId = document.getElementById("applyTaskId").value;
+  const payload = {
+    applicant_name: document.getElementById("applyName").value.trim(),
+    applicant_phone: document.getElementById("applyPhone").value.trim(),
+    note: document.getElementById("applyNote").value.trim(),
+  };
+  const res = await fetch(`/api/jobs/${taskId}/apply`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.error || "Application failed.");
+    return;
+  }
+  closeApplyModal();
+  showToast(data.message);
+  setTimeout(() => window.location.reload(), 700);
+}
+</script>
+{% endblock %}

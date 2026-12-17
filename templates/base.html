@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}KISYNC — Every Harvest Has a Story{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark">K</span>
+        <span>
+          <span class="brand-title">KISYNC</span>
+          <span class="brand-sub" data-i18n="brand_sub">प्रत्येक पिकाची एक गोष्ट · पुणे विभाग</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'marketplace' %}active{% endif %}" data-i18n="nav_market">बाजारपेठ</a>
+        <a href="{{ url_for('smart_match_page') }}" class="nav-link {% if active_page == 'smart_match' %}active{% endif %}" data-i18n="nav_match">स्मार्ट जुळवणी</a>
+        <a href="{{ url_for('jobs_page') }}" class="nav-link {% if active_page == 'jobs' %}active{% endif %}" data-i18n="nav_jobs">शेती कामे</a>
+        <a href="{{ url_for('rentals_page') }}" class="nav-link {% if active_page == 'rentals' %}active{% endif %}" data-i18n="nav_rentals">अवजारे भाड्याने</a>
+        <a href="{{ url_for('farmer_portal') }}" class="nav-link {% if active_page == 'farmer' %}active{% endif %}" {% if not current_farmer %}data-i18n="nav_farmer"{% endif %}>
+          {% if current_farmer %}👨‍🌾 {{ current_farmer.name.split()[0] }}{% else %}शेतकरी पोर्टल{% endif %}
+        </a>
+        <a href="{{ url_for('about_page') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}" data-i18n="nav_about">प्रकल्प माहिती</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-pills" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-pill" data-lang="mr" onclick="applyLanguage('mr')">मराठी</button>
+          <button type="button" class="lang-pill" data-lang="hi" onclick="applyLanguage('hi')">हिन्दी</button>
+          <button type="button" class="lang-pill" data-lang="en" onclick="applyLanguage('en')">EN</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openTrackModal()" data-i18n="btn_track">ऑर्डर पहा</button>
+        <button type="button" class="btn btn-primary btn-sm cart-btn" onclick="openCartDrawer()">
+          <span data-i18n="btn_cart">पिशवी</span>
+          <span id="cartBadge" class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>KISYNC — Every Harvest Has a Story</strong>
+        <p style="margin:4px 0 0;" data-i18n="footer_desc">थेट शेतकरी-ते-ग्राहक डिजिटल कृषी बाजारपेठ · HTML, CSS, JavaScript, Python (Flask) व SQLite.</p>
+      </div>
+      <div>
+        <strong data-i18n="footer_team_title">व्हीआयटी (VIT) पुणे · DESH (2026-27) · गट क्र. ९</strong>
+        <p style="margin:4px 0 0;" data-i18n="footer_team_names">श्रेयश पौल · श्रेयसी मंटे · श्रीहरी पंडित · श्रीशांत सरदेसाई · मार्गदर्शक: प्रा. गजानन वि. घुगे</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Cart & Checkout Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeCartDrawer()"></div>
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Shopping basket">
+    <div class="drawer-header">
+      <h3 style="margin:0;" data-i18n="cart_title">तुमची शेतमाल पिशवी</h3>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeCartDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div id="orderReceiptBox" style="display:none; margin-bottom:14px;"></div>
+      <div id="cartItems"></div>
+
+      <div id="checkoutArea" style="display:none; margin-top:14px;">
+        <form onsubmit="submitOrder(event)">
+          <div class="form-group">
+            <label for="checkoutName" data-i18n="cust_name_label">ग्राहकाचे नाव</label>
+            <input id="checkoutName" class="form-control" required data-i18n-placeholder="cust_name_ph" placeholder="उदा. आरव जोशी">
+          </div>
+          <div class="form-group">
+            <label for="checkoutPhone" data-i18n="cust_phone_label">मोबाईल क्रमांक</label>
+            <input id="checkoutPhone" class="form-control" required data-i18n-placeholder="cust_phone_ph" placeholder="१० अंकी मोबाईल नंबर">
+          </div>
+          <div class="form-group">
+            <label for="checkoutFulfilment" data-i18n="fulfilment_label">पिकअप किंवा डिलिव्हरी पर्याय</label>
+            <select id="checkoutFulfilment" class="form-control" onchange="updateCheckoutTotals()">
+              <option value="pickup" data-i18n="opt_pickup">शेत / संकलन केंद्र पिकअप (₹0 शुल्क)</option>
+              <option value="delivery" data-i18n="opt_delivery">शेतकरी नियोजित / स्थानिक डिलिव्हरी</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="checkoutSlot" data-i18n="slot_label">पिकअप / डिलिव्हरी वेळ स्लॉट</label>
+            <select id="checkoutSlot" class="form-control">
+              <option value="Morning (7–10 AM)" data-i18n="slot_morning">सकाळ (७ ते १०)</option>
+              <option value="Midday (11 AM–2 PM)" data-i18n="slot_midday">दुपार (११ ते २)</option>
+              <option value="Evening (5–8 PM)" data-i18n="slot_evening">संध्याकाळ (५ ते ८)</option>
+            </select>
+          </div>
+          <div id="checkoutDistanceWrap" class="form-group" style="display:none;">
+            <label for="checkoutDistance" data-i18n="dist_label">अंदाजे अंतर (किमी) — डिलिव्हरी शुल्कासाठी</label>
+            <input id="checkoutDistance" type="number" step="0.5" min="0.5" max="60" class="form-control"
+                   oninput="this.dataset.touched='1'; updateCheckoutTotals()">
+          </div>
+          <div id="checkoutAddressWrap" class="form-group" style="display:none;">
+            <label for="checkoutAddress" data-i18n="addr_label">डिलिव्हरी पत्ता</label>
+            <textarea id="checkoutAddress" rows="2" class="form-control" data-i18n-placeholder="addr_ph" placeholder="फ्लॅट / रस्ता / परिसर, पुणे"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="checkoutPayment" data-i18n="payment_label">पेमेंट पद्धत</label>
+            <select id="checkoutPayment" class="form-control">
+              <option value="cash" data-i18n="opt_cash">रोख रक्कम (COD / पिकअप)</option>
+              <option value="online" data-i18n="opt_online">ऑनलाइन (UPI / कार्ड)</option>
+            </select>
+          </div>
+
+          <div class="summary-box">
+            <div class="summary-line"><span data-i18n="subtotal_label">माल एकूण</span><strong id="summarySubtotal">₹0.00</strong></div>
+            <div class="summary-line"><span data-i18n="delivery_fee_label">डिलिव्हरी शुल्क</span><strong id="summaryDelivery">₹0.00</strong></div>
+            <div id="summarySlabNote" style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;"></div>
+            <div class="summary-line summary-total"><span data-i18n="total_payable_label">एकूण देय रक्कम</span><span id="summaryTotal">₹0.00</span></div>
+          </div>
+
+          <button id="confirmOrderBtn" type="submit" class="btn btn-primary" style="width:100%;" data-i18n="confirm_order">
+            ऑर्डर निश्चित करा व साठा राखीव ठेवा
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="modal-backdrop" onclick="if(event.target===this) closeQrModal()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="qrModalTitle" style="margin:0;">QR Code</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeQrModal()">✕</button>
+      </div>
+      <div class="qr-box">
+        <img id="qrModalImg" src="" alt="KISYNC QR Code">
+        <p style="font-size:0.82rem; color:var(--muted); margin:10px 0 4px;" data-i18n="qr_modal_hint">कॅमेऱ्याने स्कॅन करा किंवा थेट लिंक उघडा:</p>
+        <a id="qrModalLink" href="#" style="font-size:0.82rem; word-break:break-all; text-align:center; margin-bottom:10px;"></a>
+        <a id="qrDownloadBtn" href="#" download="kisync-qr.svg" class="btn btn-primary btn-sm" data-i18n="qr_download">SVG QR डाउनलोड करा</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track Order Modal -->
+  <div id="trackModal" class="modal-backdrop" onclick="if(event.target===this) closeTrackModal()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;" data-i18n="track_title">ऑर्डर स्थिती तपासा</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeTrackModal()">✕</button>
+      </div>
+      <form onsubmit="lookupOrder(event)" style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="trackCodeInput" class="form-control" data-i18n-placeholder="track_ph" placeholder="ऑर्डर कोड टाका (उदा. KS-1001)" value="KS-1001" required>
+        <button type="submit" class="btn btn-primary" data-i18n="track_btn">तपासा</button>
+      </form>
+      <div id="recentOrderChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+      <div id="trackResult"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

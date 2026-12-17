@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Smart Demand &amp; Supply Aggregation{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:20px 0; background:linear-gradient(120deg, #eef6f0, #fff);">
+  <span class="badge badge-ultra" style="width:fit-content;" data-i18n="match_badge">किसिंकची मुख्य नाविन्यपूर्ण प्रणाली</span>
+  <h1 style="margin:8px 0 6px;" data-i18n="match_title">स्मार्ट मागणी व पुरवठा जुळवणी</h1>
+  <p style="margin:0; color:var(--muted);" data-i18n="match_desc">
+    मोठी ऑर्डर किंवा सर्वात ताजा माल हवा आहे का? किसिंक अनेक जवळच्या शेतांमधून पुरवठा एकत्रित करते, खराब होणारे पीक आधी प्राधान्याने सुचवते आणि प्रत्येक शिफारसीचे कारण स्पष्ट करते.
+  </p>
+</section>
+
+<section class="grid-2" style="align-items:start;">
+  <div class="card">
+    <h2 style="margin:0 0 10px;" data-i18n="match_form_title">बुद्धिमान पुरवठा शोधक</h2>
+    <form id="smartMatchForm" onsubmit="runSmartMatch(event)">
+      <div class="form-group">
+        <label for="matchQuery" data-i18n="match_q_label">तुम्हाला कोणता शेतमाल हवा आहे?</label>
+        <input id="matchQuery" class="form-control" value="Tomatoes" placeholder="e.g. Tomatoes, Rice, Milk, Figs" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="matchQty" data-i18n="match_qty_label">हवे असलेले प्रमाण (किलो / नग)</label>
+          <input id="matchQty" type="number" step="0.5" min="1" class="form-control" value="35" required>
+        </div>
+        <div class="form-group">
+          <label for="matchDist" data-i18n="match_dist_label">कमाल अंतर (किमी)</label>
+          <input id="matchDist" type="number" step="1" min="1" max="100" class="form-control" value="25" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="matchPriority" data-i18n="match_prio_label">प्राधान्यक्रम</label>
+        <select id="matchPriority" class="form-control">
+          <option value="balanced">Balanced (Freshness + Wastage + Distance + Price)</option>
+          <option value="freshness">Freshness &amp; Wastage Prevention First</option>
+          <option value="nearest">Nearest Farm First</option>
+          <option value="lowest_price">Lowest Price First</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="match_btn">पुरवठा शोधा व एकत्र करा</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 10px;" data-i18n="demand_form_title">ग्राहक मागणी नोंदवा</h2>
+    <p style="margin:0 0 12px; font-size:0.86rem; color:var(--muted);" data-i18n="demand_form_desc">
+      पुरेसा साठा नसेल किंवा आगामी पिकासाठी मागणी नोंदवायची असल्यास तुमची विनंती परिसरातील इतर ग्राहकांसोबत एकत्रित केली जाते.
+    </p>
+    <form onsubmit="submitDemandRequest(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="demName">Your Name</label>
+          <input id="demName" class="form-control" required placeholder="e.g. Sneha Joshi">
+        </div>
+        <div class="form-group">
+          <label for="demArea">Locality / Area</label>
+          <input id="demArea" class="form-control" required placeholder="e.g. Kothrud">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="demProduct">Product Needed</label>
+          <input id="demProduct" class="form-control" required placeholder="e.g. Desi Vine Tomatoes">
+        </div>
+        <div class="form-group">
+          <label for="demCategory">Category</label>
+          <select id="demCategory" class="form-control">
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="demQty">Quantity (kg / units)</label>
+          <input id="demQty" type="number" step="0.5" min="1" class="form-control" value="10" required>
+        </div>
+        <div class="form-group">
+          <label for="demPrice">Target Max Price (₹/unit)</label>
+          <input id="demPrice" type="number" step="1" min="1" class="form-control" placeholder="Optional">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-harvest" style="width:100%;" data-i18n="demand_btn">सामुदायिक मागणी फलकावर जोडा</button>
+    </form>
+  </div>
+</section>
+
+<section id="matchResultArea" style="margin-top:22px;"></section>
+
+<section class="card" style="margin-top:24px;">
+  <div class="section-header" style="margin-top:0;">
+    <h2 style="margin:0;" data-i18n="demand_board_title">थेट सामुदायिक मागणी फलक</h2>
+    <span style="font-size:0.85rem; color:var(--muted);" data-i18n="demand_board_sub">स्थानिक शेतकऱ्यांना एकत्रित मागणी दिसावी म्हणून पिकाप्रमाणे गटवारी</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Produce</th>
+          <th>Category</th>
+          <th>Aggregated Demand</th>
+          <th>Customers</th>
+          <th>Areas</th>
+          <th>Avg Target Price</th>
+        </tr>
+      </thead>
+      <tbody id="demandBoardBody">
+        {% for d in aggregated_demands %}
+        <tr>
+          <td><strong>{{ d.product_name }}</strong></td>
+          <td>{{ d.category }}</td>
+          <td><strong>{{ d.total_qty|int if d.total_qty == d.total_qty|int else d.total_qty }} kg/units</strong></td>
+          <td>{{ d.customer_count }}</td>
+          <td>{{ d.areas }}</td>
+          <td>{% if d.avg_max_price %}₹{{ d.avg_max_price|round(1) }}{% else %}Market{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastPlanItems = [];
+
+async function runSmartMatch(e) {
+  if (e) e.preventDefault();
+  const payload = {
+    query: document.getElementById("matchQuery").value.trim(),
+    required_qty: parseFloat(document.getElementById("matchQty").value || "5"),
+    max_distance_km: parseFloat(document.getElementById("matchDist").value || "25"),
+    priority: document.getElementById("matchPriority").value,
+  };
+
+  const res = await fetch("/api/match", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  renderMatchResults(data, payload.required_qty);
+}
+
+function renderMatchResults(data, reqQty) {
+  const area = document.getElementById("matchResultArea");
+  if (!data.matches || data.matches.length === 0) {
+    area.innerHTML = `<div class="card"><strong>No matching supply within ${reqQty} criteria.</strong><p style="margin:6px 0 0; color:var(--muted);">Try increasing max distance or posting on the Community Demand Board above.</p></div>`;
+    return;
+  }
+
+  lastPlanItems = data.aggregation_plan.map((p) => ({
+    product_id: p.product_id,
+    name: p.product_name,
+    price: p.unit_price,
+    unit: p.unit,
+    farm_name: p.farm_name,
+    distance_km: p.distance_km,
+    max_stock: p.allocated_qty,
+    quantity: p.allocated_qty,
+  }));
+
+  const planTotal = data.aggregation_plan.reduce((a, b) => a + b.line_subtotal, 0);
+  const planRows = data.aggregation_plan
+    .map(
+      (p) => `
+      <tr>
+        <td><strong>${escapeHtml(p.farm_name)}</strong><div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(p.village)} (${p.distance_km} km)</div></td>
+        <td>${escapeHtml(p.product_name)}</td>
+        <td><strong>${p.allocated_qty} ${escapeHtml(p.unit)}</strong></td>
+        <td>₹${p.unit_price}</td>
+        <td><strong>₹${p.line_subtotal.toFixed(0)}</strong></td>
+        <td><span class="badge badge-ultra">${p.match_score}/100</span></td>
+      </tr>
+    `
+    )
+    .join("");
+
+  const matchCards = data.matches
+    .map(
+      (m) => `
+      <div class="card">
+        <div class="product-top">
+          <span class="badge badge-ultra">Match Score: ${m.match_score}/100</span>
+          <span class="badge ${m.urgency === 'critical' ? 'badge-critical' : 'badge-fresh'}">${escapeHtml(m.badge)}</span>
+        </div>
+        <h3 class="product-title">${escapeHtml(m.name)}</h3>
+        <div style="font-size:0.84rem; color:var(--muted);">
+          ${escapeHtml(m.farm_name)} · ${escapeHtml(m.village)} (${m.distance_km} km) · Stock: <strong>${m.stock_qty} ${escapeHtml(m.unit)}</strong>
+        </div>
+        <div>
+          <strong style="font-size:0.82rem; color:var(--primary);">Why KISYNC Recommended This:</strong>
+          <ul class="reason-list">
+            ${m.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="price-row">
+          <span class="price-tag">₹${m.price}<span class="price-unit"> / ${escapeHtml(m.unit)}</span></span>
+          <button type="button" class="btn btn-primary btn-sm"
+                  onclick='addToCart(${JSON.stringify({id: m.id, name: m.name, price: m.price, unit: m.unit, farm_name: m.farm_name, distance_km: m.distance_km, stock_qty: m.stock_qty})})'>
+            Add to Cart
+          </button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  area.innerHTML = `
+    <div class="card" style="margin-bottom:18px; border-color:var(--accent);">
+      <div class="section-header" style="margin:0 0 10px;">
+        <div>
+          <h2 style="margin:0;">Aggregated Multi-Farmer Fulfillment Plan</h2>
+          <span style="font-size:0.85rem; color:var(--muted);">
+            Fulfilling <strong>${data.fulfilled_qty}</strong> of ${reqQty} requested units across <strong>${data.aggregation_plan.length}</strong> farm(s)
+            ${data.fully_fulfilled ? "✓ Full demand met" : `(Shortfall: ${data.shortfall_qty})`}
+          </span>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addPlanToCart()">
+          Add Full Plan to Cart (₹${planTotal.toFixed(0)})
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Farm</th><th>Product</th><th>Allocated Qty</th><th>Unit Price</th><th>Subtotal</th><th>Score</th></tr></thead>
+          <tbody>${planRows}</tbody>
+        </table>
+      </div>
+    </div>
+    <h3 style="margin:0 0 12px;">Transparent Ranked Candidates (${data.matches.length})</h3>
+    <div class="grid-3">${matchCards}</div>
+  `;
+}
+
+function addPlanToCart() {
+  if (!lastPlanItems.length) return;
+  lastPlanItems.forEach((item) => addExactToCart(item));
+  openCartDrawer();
+  showToast("Added aggregated multi-farmer plan to basket!");
+}
+
+async function submitDemandRequest(e) {
+  e.preventDefault();
+  const payload = {
+    customer_name: document.getElementById("demName").value.trim(),
+    customer_area: document.getElementById("demArea").value.trim(),
+    product_name: document.getElementById("demProduct").value.trim(),
+    category: document.getElementById("demCategory").value,
+    quantity_kg: parseFloat(document.getElementById("demQty").value || "1"),
+    max_price: document.getElementById("demPrice").value ? parseFloat(document.getElementById("demPrice").value) : null,
+  };
+  const res = await fetch("/api/demand", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.error || "Could not post demand.");
+    return;
+  }
+  showToast("Demand request added!");
+  setTimeout(() => window.location.reload(), 700);
+}
+
+document.addEventListener("DOMContentLoaded", () => runSmartMatch());
+</script>
+{% endblock %}
