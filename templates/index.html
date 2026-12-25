@@ -130,6 +130,12 @@
       <span class="badge badge-cat" data-cat-badge>{{ p.category }}</span>
     </div>
 
+    {% if p.image_url %}
+    <a href="{{ url_for('product_detail', product_id=p.id) }}" class="product-img-wrap">
+      <img src="{{ p.image_url }}" alt="{{ p.name }}" class="product-img" loading="lazy">
+    </a>
+    {% endif %}
+
     <div>
       <h3 class="product-title">
         <a href="{{ url_for('product_detail', product_id=p.id) }}" data-prod-title>{{ p.name }}</a>

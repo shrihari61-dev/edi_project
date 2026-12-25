@@ -2,6 +2,45 @@ from datetime import datetime
 
 COMMISSION_RATE = 0.05  # 5% platform commission on completed product subtotal
 
+BULK_DISCOUNT_TIERS = [
+    {"min_qty": 20.0, "rate": 0.10, "label": "20+ units (10% Bulk Discount)"},
+    {"min_qty": 5.0, "rate": 0.05, "label": "5–19 units (5% Bulk Discount)"},
+]
+
+PRODUCT_IMAGE_MAP = [
+    ({"tomato", "टोमॅटो", "टमाटर"}, "/static/images/products/tomatoes.jpg"),
+    ({"spinach", "palak", "पालक"}, "/static/images/products/spinach.jpg"),
+    ({"coriander", "kothimbir", "कोथिंबीर", "धनिया"}, "/static/images/products/coriander.jpg"),
+    ({"peas", "matar", "मटार", "मटर"}, "/static/images/products/peas.jpg"),
+    ({"onion", "kanda", "कांदा", "प्याज"}, "/static/images/products/onions.jpg"),
+    ({"potato", "batata", "बटाटा", "आलू"}, "/static/images/products/potatoes.jpg"),
+    ({"fig", "anjeer", "अंजीर"}, "/static/images/products/figs.jpg"),
+    ({"banana", "केळी", "केला"}, "/static/images/products/bananas.jpg"),
+]
+
+
+def get_product_image_url(product_name):
+    """Return a realistic local image URL for known fruits and vegetables, or None."""
+    name_l = (product_name or "").strip().lower()
+    for keywords, url in PRODUCT_IMAGE_MAP:
+        if any(k in name_l for k in keywords):
+            return url
+    return None
+
+
+def calculate_bulk_discount(qty, unit_price):
+    """Return (discount_rate, discount_amount, final_line_total) for bulk order quantities."""
+    q = max(0.0, float(qty or 0.0))
+    p = max(0.0, float(unit_price or 0.0))
+    gross = round(q * p, 2)
+    rate = 0.0
+    for tier in BULK_DISCOUNT_TIERS:
+        if q >= tier["min_qty"]:
+            rate = tier["rate"]
+            break
+    discount_amt = round(gross * rate, 2)
+    return rate, discount_amt, round(gross - discount_amt, 2)
+
 DELIVERY_SLABS = [
     {"max_km": 3.0, "fee": 20.0, "label": "0–3 km (Local Farm Run)"},
     {"max_km": 8.0, "fee": 40.0, "label": "3–8 km (City Zone)"},
@@ -172,6 +211,7 @@ def enrich_product(row, now=None):
     mandi = item.get("mandi_price") or bench["mandi"]
     retail = item.get("retail_price") or bench["retail"]
     item.update(compute_profit_metrics(item["price"], mandi, retail))
+    item["image_url"] = get_product_image_url(item["name"])
     return item
 
 

@@ -25,6 +25,7 @@
         <a href="{{ url_for('smart_match_page') }}" class="nav-link {% if active_page == 'smart_match' %}active{% endif %}" data-i18n="nav_match">स्मार्ट जुळवणी</a>
         <a href="{{ url_for('jobs_page') }}" class="nav-link {% if active_page == 'jobs' %}active{% endif %}" data-i18n="nav_jobs">शेती कामे</a>
         <a href="{{ url_for('rentals_page') }}" class="nav-link {% if active_page == 'rentals' %}active{% endif %}" data-i18n="nav_rentals">अवजारे भाड्याने</a>
+        <a href="{{ url_for('bulk_order_page') }}" class="nav-link {% if active_page == 'bulk_order' %}active{% endif %}" data-i18n="nav_bulk">होलसेल ऑर्डर</a>
         <a href="{{ url_for('farmer_portal') }}" class="nav-link {% if active_page == 'farmer' %}active{% endif %}" {% if not current_farmer %}data-i18n="nav_farmer"{% endif %}>
           {% if current_farmer %}👨‍🌾 {{ current_farmer.name.split()[0] }}{% else %}शेतकरी पोर्टल{% endif %}
         </a>

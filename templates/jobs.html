@@ -12,27 +12,34 @@
 
 <section class="grid-3">
   {% for t in tasks %}
-  <article class="card">
+  <article class="card job-card"
+           data-task-type="{{ t.task_type|e }}"
+           data-status="{{ t.status|e }}"
+           data-slots-filled="{{ t.slots_filled }}"
+           data-slots-total="{{ t.slots_total }}"
+           data-raw-title="{{ t.title|e }}"
+           data-raw-desc="{{ t.description|e }}"
+           data-wage="{{ t.wage_per_day|int }}">
     <div class="product-top">
-      <span class="badge badge-cat">{{ t.task_type }}</span>
-      <span class="badge {% if t.status == 'Open' %}badge-ultra{% else %}badge-critical{% endif %}">
+      <span class="badge badge-cat" data-job-type>{{ t.task_type }}</span>
+      <span class="badge {% if t.status == 'Open' %}badge-ultra{% else %}badge-critical{% endif %}" data-job-status>
         {{ t.status }} ({{ t.slots_filled }}/{{ t.slots_total }} filled)
       </span>
     </div>
-    <h3 class="product-title">{{ t.title }}</h3>
+    <h3 class="product-title" data-job-title>{{ t.title }}</h3>
     <div style="font-size:0.84rem; color:var(--muted);">
-      Farm: <a href="{{ url_for('farmer_public_profile', farmer_id=t.farmer_id) }}"><strong>{{ t.farm_name }}</strong></a> · {{ t.village }}
+      <span data-i18n="jobs_farm_label">शेत:</span> <a href="{{ url_for('farmer_public_profile', farmer_id=t.farmer_id) }}"><strong>{{ t.farm_name }}</strong></a> · {{ t.village }}
     </div>
-    <p class="product-desc">{{ t.description }}</p>
+    <p class="product-desc" data-job-desc>{{ t.description }}</p>
     <div class="meta-row">
-      <span>Date: <strong>{{ t.work_date }}</strong></span>
-      <span>Contact: {{ t.farmer_name }}</span>
+      <span><span data-i18n="jobs_date_label">तारीख:</span> <strong>{{ t.work_date }}</strong></span>
+      <span><span data-i18n="jobs_contact_label">संपर्क:</span> {{ t.farmer_name }}</span>
     </div>
     <div class="price-row">
-      <span class="price-tag">₹{{ t.wage_per_day|int }} <span class="price-unit">/ day</span></span>
+      <span class="price-tag">₹{{ t.wage_per_day|int }} <span class="price-unit" data-i18n="jobs_per_day">/ दिवस</span></span>
       {% if t.status == 'Open' %}
       <button type="button" class="btn btn-primary btn-sm"
-              onclick="openApplyModal({{ t.id }}, '{{ t.title|e }}')"
+              onclick="openApplyModal(this, {{ t.id }})"
               data-i18n="jobs_apply">
         अर्ज करा
       </button>
@@ -47,24 +54,24 @@
 <div id="applyModal" class="modal-backdrop" onclick="if(event.target===this) closeApplyModal()">
   <div class="modal-card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 id="applyModalTitle" style="margin:0;">Apply for Farm Task</h3>
+      <h3 id="applyModalTitle" style="margin:0;" data-i18n="jobs_modal_title">शेती कामासाठी अर्ज करा</h3>
       <button type="button" class="btn btn-secondary btn-sm" onclick="closeApplyModal()">✕</button>
     </div>
     <form onsubmit="submitJobApplication(event)">
       <input type="hidden" id="applyTaskId">
       <div class="form-group">
-        <label for="applyName">Your Full Name</label>
-        <input id="applyName" class="form-control" required placeholder="e.g. Suresh Pawar">
+        <label for="applyName" data-i18n="jobs_name_label">तुमचे पूर्ण नाव</label>
+        <input id="applyName" class="form-control" required data-i18n-placeholder="jobs_name_ph" placeholder="उदा. सुरेश पवार">
       </div>
       <div class="form-group">
-        <label for="applyPhone">Phone Number</label>
-        <input id="applyPhone" class="form-control" required placeholder="10-digit mobile number">
+        <label for="applyPhone" data-i18n="jobs_phone_label">मोबाईल क्रमांक</label>
+        <input id="applyPhone" class="form-control" required data-i18n-placeholder="jobs_phone_ph" placeholder="१० अंकी मोबाईल नंबर">
       </div>
       <div class="form-group">
-        <label for="applyNote">Experience / Availability Note</label>
-        <textarea id="applyNote" rows="2" class="form-control" placeholder="Available from 7 AM, nearby village"></textarea>
+        <label for="applyNote" data-i18n="jobs_note_label">अनुभव / उपलब्धतेची माहिती</label>
+        <textarea id="applyNote" rows="2" class="form-control" data-i18n-placeholder="jobs_note_ph" placeholder="सकाळी ७ पासून उपलब्ध, जवळचे गाव"></textarea>
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Application</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="jobs_submit_btn">अर्ज पाठवा</button>
     </form>
   </div>
 </div>
@@ -72,9 +79,13 @@
 
 {% block scripts %}
 <script>
-function openApplyModal(taskId, title) {
+function openApplyModal(btn, taskId) {
+  const card = btn.closest(".job-card");
+  const titleEl = card ? card.querySelector("[data-job-title]") : null;
+  const displayTitle = titleEl ? titleEl.textContent.trim() : "";
+  const prefix = typeof t === "function" ? t("jobs_apply_prefix") : "Apply:";
   document.getElementById("applyTaskId").value = taskId;
-  document.getElementById("applyModalTitle").textContent = `Apply: ${title}`;
+  document.getElementById("applyModalTitle").textContent = displayTitle ? `${prefix} ${displayTitle}` : prefix;
   document.getElementById("applyModal").classList.add("open");
 }
 

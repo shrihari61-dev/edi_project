@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}KISYNC — Direct Farm Bulk Order System{% endblock %}
+
+{% block content %}
+<section class="card" style="margin:22px 0; background:linear-gradient(120deg, #eef6f0, #fff);">
+  <span class="badge badge-ultra" style="width:fit-content;" data-i18n="bulk_badge">हॉटेल · वसतिगृह · सोसायटी · मोठ्या ऑर्डरवर सूट</span>
+  <h1 style="margin:8px 0 6px;" data-i18n="bulk_title">थेट शेतकरी होलसेल व बल्क ऑर्डर (Bulk Order)</h1>
+  <p style="margin:0 0 12px; color:var(--muted);" data-i18n="bulk_desc">
+    हॉटेल, कॅटरर्स, वसतिगृहे व सोसायट्यांसाठी थेट शेतातून मोठ्या प्रमाणात ताजा शेतमाल. ५+ किलो/नग वर ५% आणि २०+ किलो/नग वर १०% थेट बचत!
+  </p>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <span class="badge badge-fresh" data-i18n="bulk_tier_1">५ ते १९ किलो/नग → ५% बल्क सूट</span>
+    <span class="badge badge-ultra" data-i18n="bulk_tier_2">२०+ किलो/नग → १०% बल्क सूट</span>
+  </div>
+</section>
+
+<section class="grid-2" style="align-items:start;">
+  <div>
+    <div class="toolbar" style="margin-bottom:14px;">
+      <div class="search-row" style="margin-bottom:10px;">
+        <div class="search-input-wrap">
+          <span>🔍</span>
+          <input id="bulkSearchInput" type="search" data-i18n-placeholder="search_placeholder" placeholder="कांदा, टोमॅटो, बटाटा, तांदूळ शोधा..." oninput="filterBulkItems()">
+        </div>
+      </div>
+      <div id="bulkCatPills" class="category-pills">
+        {% for cat in categories %}
+        <button type="button" class="pill-btn {% if cat == 'All' %}active{% endif %}" onclick="setBulkCat('{{ cat }}', this)">{{ cat }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <p style="margin:0 0 10px; font-size:0.88rem; color:var(--muted);" data-i18n="bulk_select_hint">
+      खालून एकापेक्षा जास्त उत्पादनांचे प्रमाण निवडा:
+    </p>
+
+    <div id="bulkProductList" style="display:flex; flex-direction:column; gap:12px;">
+      {% for p in products %}
+      <article class="card bulk-item-card"
+               data-id="{{ p.id }}"
+               data-name="{{ p.name|e }}"
+               data-category="{{ p.category }}"
+               data-price="{{ p.price }}"
+               data-stock="{{ p.stock_qty }}"
+               data-unit="{{ p.unit|e }}"
+               data-distance="{{ p.distance_km }}"
+               data-search="{{ (p.name ~ ' ' ~ p.category ~ ' ' ~ p.farm_name ~ ' ' ~ p.village)|lower }}"
+               style="padding:14px;">
+        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+          {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:78px; height:78px; object-fit:cover; border-radius:10px; border:1px solid var(--border); flex-shrink:0;">
+          {% endif %}
+          <div style="flex:1; min-width:190px;">
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="badge badge-cat">{{ p.category }}</span>
+              <span class="badge badge-ultra" id="bulk-tier-{{ p.id }}" style="display:none;"></span>
+            </div>
+            <strong style="font-size:1rem;">{{ p.name }}</strong>
+            <div style="font-size:0.8rem; color:var(--muted);">
+              {{ p.farm_name }} · {{ p.village }} ({{ p.distance_km }} km) · Stock: <strong>{{ p.stock_qty|int if p.stock_qty == p.stock_qty|int else p.stock_qty }} {{ p.unit }}</strong>
+            </div>
+            <div style="margin-top:4px; font-weight:700; color:var(--primary);">
+              ₹{{ p.price|int if p.price == p.price|int else p.price }} / {{ p.unit }}
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="adjustBulkQty({{ p.id }}, 5, {{ p.stock_qty }})">+5</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="adjustBulkQty({{ p.id }}, 10, {{ p.stock_qty }})">+10</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="adjustBulkQty({{ p.id }}, 20, {{ p.stock_qty }})">+20</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input id="bulk-qty-{{ p.id }}" type="number" min="0" max="{{ p.stock_qty }}" step="1" value="0"
+                     class="form-control" style="width:88px; padding:6px 8px; text-align:right;"
+                     oninput="recalcBulkOrder()">
+              <span style="font-size:0.82rem; color:var(--muted);">{{ p.unit }}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="card" style="position:sticky; top:84px;">
+    <h2 style="margin:0 0 10px;" data-i18n="bulk_summary_title">बल्क ऑर्डर सारांश</h2>
+    <div id="bulkReceiptBox" style="display:none; margin-bottom:12px;"></div>
+    <div id="bulkSelectedSummary" style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+      No bulk quantities selected yet.
+    </div>
+
+    <form onsubmit="submitBulkOrder(event)">
+      <div class="form-group">
+        <label for="bulkName" data-i18n="cust_name_label">ग्राहकाचे नाव</label>
+        <input id="bulkName" class="form-control" required placeholder="Name / Hotel / Hostel / Society">
+      </div>
+      <div class="form-group">
+        <label for="bulkPhone" data-i18n="cust_phone_label">मोबाईल क्रमांक</label>
+        <input id="bulkPhone" class="form-control" required data-i18n-placeholder="cust_phone_ph" placeholder="10-digit mobile number">
+      </div>
+      <div class="form-group">
+        <label for="bulkFulfilment" data-i18n="fulfilment_label">पिकअप किंवा डिलिव्हरी पर्याय</label>
+        <select id="bulkFulfilment" class="form-control" onchange="recalcBulkOrder()">
+          <option value="pickup" data-i18n="opt_pickup">शेत / संकलन केंद्र पिकअप (₹0 शुल्क)</option>
+          <option value="delivery" data-i18n="opt_delivery">शेतकरी नियोजित / स्थानिक डिलिव्हरी</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="bulkSlot" data-i18n="slot_label">पिकअप / डिलिव्हरी वेळ स्लॉट</label>
+        <select id="bulkSlot" class="form-control">
+          <option value="Morning (7–10 AM)" data-i18n="slot_morning">सकाळ (७ ते १०)</option>
+          <option value="Midday (11 AM–2 PM)" data-i18n="slot_midday">दुपार (११ ते २)</option>
+          <option value="Evening (5–8 PM)" data-i18n="slot_evening">संध्याकाळ (५ ते ८)</option>
+        </select>
+      </div>
+      <div id="bulkDistWrap" class="form-group" style="display:none;">
+        <label for="bulkDist" data-i18n="dist_label">अंदाजे अंतर (किमी)</label>
+        <input id="bulkDist" type="number" step="0.5" min="0.5" max="60" value="6" class="form-control" oninput="recalcBulkOrder()">
+      </div>
+      <div id="bulkAddrWrap" class="form-group" style="display:none;">
+        <label for="bulkAddr" data-i18n="addr_label">डिलिव्हरी पत्ता</label>
+        <textarea id="bulkAddr" rows="2" class="form-control" data-i18n-placeholder="addr_ph" placeholder="Flat / Street / Area, Pune"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="bulkPayment" data-i18n="payment_label">पेमेंट पद्धत</label>
+        <select id="bulkPayment" class="form-control">
+          <option value="cash" data-i18n="opt_cash">रोख रक्कम (COD / पिकअप)</option>
+          <option value="online" data-i18n="opt_online">ऑनलाइन (UPI / कार्ड)</option>
+        </select>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-line"><span data-i18n="subtotal_label">माल एकूण</span><strong id="bulkSubtotal">₹0.00</strong></div>
+        <div class="summary-line" style="color:var(--primary);"><span data-i18n="bulk_discount_label">बल्क ऑर्डर सूट</span><strong id="bulkDiscount">-₹0.00</strong></div>
+        <div class="summary-line"><span data-i18n="delivery_fee_label">डिलिव्हरी शुल्क</span><strong id="bulkDelivery">₹0.00</strong></div>
+        <div class="summary-line summary-total"><span data-i18n="total_payable_label">एकूण देय रक्कम</span><span id="bulkTotal">₹0.00</span></div>
+      </div>
+
+      <button id="bulkConfirmBtn" type="submit" class="btn btn-primary" style="width:100%;" data-i18n="bulk_place_btn">
+        बल्क ऑर्डर निश्चित करा
+      </button>
+    </form>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let bulkCategory = "All";
+
+function setBulkCat(cat, btn) {
+  bulkCategory = cat;
+  document.querySelectorAll("#bulkCatPills .pill-btn").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  filterBulkItems();
+}
+
+function filterBulkItems() {
+  const q = (document.getElementById("bulkSearchInput")?.value || "").trim().toLowerCase();
+  document.querySelectorAll(".bulk-item-card").forEach((card) => {
+    const matchCat = bulkCategory === "All" || card.dataset.category === bulkCategory;
+    const matchQ = !q || card.dataset.search.includes(q);
+    card.style.display = matchCat && matchQ ? "flex" : "none";
+  });
+}
+
+function adjustBulkQty(pid, delta, maxStock) {
+  const inp = document.getElementById(`bulk-qty-${pid}`);
+  if (!inp) return;
+  const cur = parseFloat(inp.value || "0") || 0;
+  const next = Math.min(maxStock, Math.max(0, cur + delta));
+  inp.value = Number.isInteger(next) ? next : next.toFixed(1);
+  recalcBulkOrder();
+}
+
+function recalcBulkOrder() {
+  const fulfilment = document.getElementById("bulkFulfilment")?.value || "pickup";
+  document.getElementById("bulkDistWrap").style.display = fulfilment === "delivery" ? "block" : "none";
+  document.getElementById("bulkAddrWrap").style.display = fulfilment === "delivery" ? "block" : "none";
+
+  let grossTotal = 0;
+  let totalDiscount = 0;
+  let netSubtotal = 0;
+  let maxDist = 0;
+  const lines = [];
+
+  document.querySelectorAll(".bulk-item-card").forEach((card) => {
+    const pid = Number(card.dataset.id);
+    const inp = document.getElementById(`bulk-qty-${pid}`);
+    const qty = Math.max(0, parseFloat(inp?.value || "0") || 0);
+    const tierEl = document.getElementById(`bulk-tier-${pid}`);
+
+    if (qty <= 0) {
+      if (tierEl) tierEl.style.display = "none";
+      return;
+    }
+
+    const price = Number(card.dataset.price);
+    const rate = qty >= 20 ? 0.10 : qty >= 5 ? 0.05 : 0;
+    const gross = qty * price;
+    const disc = Math.round(gross * rate * 100) / 100;
+    const net = Math.round((gross - disc) * 100) / 100;
+
+    if (tierEl) {
+      if (rate > 0) {
+        tierEl.style.display = "inline-flex";
+        tierEl.textContent = `${Math.round(rate * 100)}% OFF`;
+      } else {
+        tierEl.style.display = "none";
+      }
+    }
+
+    grossTotal += gross;
+    totalDiscount += disc;
+    netSubtotal += net;
+    maxDist = Math.max(maxDist, Number(card.dataset.distance || 5));
+    lines.push(`<div>• <strong>${escapeHtml(card.dataset.name)}</strong> × ${qty} ${escapeHtml(card.dataset.unit)} = ₹${net.toFixed(0)}</div>`);
+  });
+
+  const distVal = parseFloat(document.getElementById("bulkDist")?.value || String(maxDist || 5));
+  const slab = computeDistanceSlab(distVal, fulfilment);
+  const total = netSubtotal + (lines.length ? slab.fee : 0);
+
+  document.getElementById("bulkSelectedSummary").innerHTML = lines.length
+    ? lines.join("")
+    : "No bulk quantities selected yet.";
+  document.getElementById("bulkSubtotal").textContent = `₹${grossTotal.toFixed(2)}`;
+  document.getElementById("bulkDiscount").textContent = `-₹${totalDiscount.toFixed(2)}`;
+  document.getElementById("bulkDelivery").textContent = `₹${(lines.length ? slab.fee : 0).toFixed(2)}`;
+  document.getElementById("bulkTotal").textContent = `₹${total.toFixed(2)}`;
+}
+
+async function submitBulkOrder(e) {
+  e.preventDefault();
+  const items = [];
+  document.querySelectorAll(".bulk-item-card").forEach((card) => {
+    const pid = Number(card.dataset.id);
+    const qty = parseFloat(document.getElementById(`bulk-qty-${pid}`)?.value || "0") || 0;
+    if (qty > 0) items.push({ product_id: pid, quantity: qty });
+  });
+
+  if (items.length === 0) {
+    showToast("Please select quantity for at least one item.");
+    return;
+  }
+
+  const payload = {
+    customer_name: document.getElementById("bulkName").value.trim(),
+    customer_phone: document.getElementById("bulkPhone").value.trim(),
+    customer_address: document.getElementById("bulkAddr").value.trim(),
+    fulfilment_type: document.getElementById("bulkFulfilment").value,
+    pickup_slot: document.getElementById("bulkSlot").value,
+    distance_km: parseFloat(document.getElementById("bulkDist").value || "6"),
+    payment_method: document.getElementById("bulkPayment").value,
+    is_bulk_order: true,
+    items,
+  };
+
+  const btn = document.getElementById("bulkConfirmBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Bulk order failed.");
+      return;
+    }
+    const box = document.getElementById("bulkReceiptBox");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="summary-box" style="border-color:var(--primary); background:#f0fdf4;">
+        <strong style="color:var(--primary);">Bulk Order Confirmed! Code: ${escapeHtml(data.order_code)}</strong>
+        <div style="font-size:0.84rem; margin-top:4px;">
+          Bulk Savings: <strong>₹${Number(data.bulk_discount || 0).toFixed(2)}</strong> · Total: <strong>₹${Number(data.total_amount).toFixed(2)}</strong>
+        </div>
+      </div>
+    `;
+    showToast(`Bulk order ${data.order_code} confirmed!`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

@@ -147,19 +147,27 @@ function renderCart() {
     return;
   }
 
+function getBulkDiscountForItem(qty, unitPrice) {
+  const gross = qty * unitPrice;
+  const rate = qty >= 20 ? 0.10 : qty >= 5 ? 0.05 : 0;
+  const discount = Math.round(gross * rate * 100) / 100;
+  return { rate, discount, net: Math.round((gross - discount) * 100) / 100 };
+}
+
   if (checkoutArea) checkoutArea.style.display = "block";
   let subtotal = 0;
   let maxDist = 0;
 
   listEl.innerHTML = cart
     .map((item) => {
-      const line = item.price * item.quantity;
-      subtotal += line;
+      const calc = getBulkDiscountForItem(item.quantity, item.price);
+      subtotal += calc.net;
       maxDist = Math.max(maxDist, item.distance_km || 5);
+      const discTag = calc.rate > 0 ? `<span class="badge badge-ultra" style="margin-left:4px;">-${Math.round(calc.rate * 100)}% bulk</span>` : "";
       return `
         <div class="cart-item">
           <div>
-            <strong>${escapeHtml(item.name)}</strong>
+            <strong>${escapeHtml(item.name)}</strong>${discTag}
             <div style="font-size:0.78rem; color:var(--muted);">
               ${escapeHtml(item.farm_name)} (${item.distance_km} km) · ₹${item.price}/${escapeHtml(item.unit)}
             </div>
@@ -170,7 +178,7 @@ function renderCart() {
               <span>${item.quantity}</span>
               <button type="button" onclick="changeCartQty(${item.product_id}, 1)">+</button>
             </div>
-            <strong>₹${line.toFixed(0)}</strong>
+            <strong>₹${calc.net.toFixed(0)}</strong>
           </div>
         </div>
       `;
@@ -189,7 +197,7 @@ function updateCheckoutTotals(explicitSubtotal) {
   const subtotal =
     typeof explicitSubtotal === "number"
       ? explicitSubtotal
-      : cart.reduce((acc, i) => acc + i.price * i.quantity, 0);
+      : cart.reduce((acc, i) => acc + getBulkDiscountForItem(i.quantity, i.price).net, 0);
 
   const fulfilment = document.getElementById("checkoutFulfilment")?.value || "pickup";
   const distVal = parseFloat(document.getElementById("checkoutDistance")?.value || "5");

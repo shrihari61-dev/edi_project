@@ -180,6 +180,42 @@ class KisyncTestCase(unittest.TestCase):
         self.assertEqual(tog.status_code, 200)
         self.assertEqual(tog.get_json()["available"], 0)
 
+    def test_bulk_order_images_and_jobs_i18n(self):
+        # Bulk order page renders
+        bulk_page = self.client.get("/bulk-order")
+        self.assertEqual(bulk_page.status_code, 200)
+        self.assertIn(b"bulk-item-card", bulk_page.data)
+
+        # Jobs page includes i18n hooks for job cards
+        jobs_page = self.client.get("/jobs")
+        self.assertEqual(jobs_page.status_code, 200)
+        self.assertIn(b"data-job-title", jobs_page.data)
+
+        # Product images present for fruits & vegetables
+        prods = self.client.get("/api/products?q=Tomatoes").get_json()["products"]
+        p1 = next(p for p in prods if p["id"] == 1)
+        self.assertEqual(p1["image_url"], "/static/images/products/tomatoes.jpg")
+
+        # Bulk order (>= 5 units) applies 5% bulk discount
+        bulk_resp = self.client.post(
+            "/api/orders",
+            json={
+                "customer_name": "Hostel Mess",
+                "customer_phone": "9876500001",
+                "fulfilment_type": "pickup",
+                "payment_method": "online",
+                "is_bulk_order": True,
+                "items": [{"product_id": 1, "quantity": 5}],
+            },
+        )
+        self.assertEqual(bulk_resp.status_code, 201)
+        bdata = bulk_resp.get_json()
+        self.assertTrue(bdata["is_bulk_order"])
+        expected_gross = round(p1["price"] * 5, 2)
+        expected_disc = round(expected_gross * 0.05, 2)
+        self.assertEqual(bdata["bulk_discount"], expected_disc)
+        self.assertEqual(bdata["subtotal"], round(expected_gross - expected_disc, 2))
+
 
 if __name__ == "__main__":
     unittest.main()

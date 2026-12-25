@@ -74,6 +74,8 @@ def init_db():
             subtotal REAL NOT NULL,
             delivery_fee REAL NOT NULL,
             commission_amount REAL NOT NULL,
+            bulk_discount REAL NOT NULL DEFAULT 0,
+            is_bulk_order INTEGER NOT NULL DEFAULT 0,
             total_amount REAL NOT NULL,
             status TEXT NOT NULL DEFAULT 'Pending',
             created_at TEXT NOT NULL
@@ -169,6 +171,8 @@ def init_db():
     _ensure_column(cur, "products", "mandi_price", "REAL")
     _ensure_column(cur, "products", "retail_price", "REAL")
     _ensure_column(cur, "orders", "pickup_slot", "TEXT NOT NULL DEFAULT 'Morning (7–10 AM)'")
+    _ensure_column(cur, "orders", "bulk_discount", "REAL NOT NULL DEFAULT 0")
+    _ensure_column(cur, "orders", "is_bulk_order", "INTEGER NOT NULL DEFAULT 0")
 
     farmer_count = cur.execute("SELECT COUNT(*) FROM farmers").fetchone()[0]
     if farmer_count == 0:

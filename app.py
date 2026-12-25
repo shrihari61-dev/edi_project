@@ -10,8 +10,10 @@ import qrcode.image.svg
 
 from db import get_db, init_db
 from matching import (
+    BULK_DISCOUNT_TIERS,
     COMMISSION_RATE,
     DELIVERY_SLABS,
+    calculate_bulk_discount,
     calculate_delivery_fee,
     compute_profit_metrics,
     enrich_product,
@@ -167,6 +169,20 @@ def jobs_page():
         tasks=[dict(t) for t in tasks],
         current_farmer=_get_current_farmer(),
         active_page="jobs",
+    )
+
+
+@app.route("/bulk-order")
+def bulk_order_page():
+    products = _fetch_enriched_products()
+    return render_template(
+        "bulk_order.html",
+        products=products,
+        categories=CATEGORIES,
+        bulk_tiers=BULK_DISCOUNT_TIERS,
+        delivery_slabs=DELIVERY_SLABS,
+        current_farmer=_get_current_farmer(),
+        active_page="bulk_order",
     )
 
 
@@ -443,14 +459,18 @@ def api_create_order():
     conn = get_db()
     try:
         subtotal = 0.0
+        bulk_discount = 0.0
         max_distance = 0.0
         resolved_items = []
+        has_bulk_qty = False
 
         for entry in items:
             pid = int(entry.get("product_id"))
             qty = float(entry.get("quantity", 0))
             if qty <= 0:
                 return jsonify({"error": "Item quantity must be positive."}), 400
+            if qty >= 5:
+                has_bulk_qty = True
 
             row = conn.execute(
                 """
@@ -473,11 +493,13 @@ def api_create_order():
                     409,
                 )
 
-            line_total = round(row["price"] * qty, 2)
+            _, item_discount, line_total = calculate_bulk_discount(qty, row["price"])
+            bulk_discount = round(bulk_discount + item_discount, 2)
             subtotal = round(subtotal + line_total, 2)
             max_distance = max(max_distance, float(row["distance_km"]))
             resolved_items.append((row, qty, line_total))
 
+        is_bulk_order = 1 if (data.get("is_bulk_order") or has_bulk_qty or bulk_discount > 0) else 0
         override_dist = data.get("distance_km")
         distance_km = float(override_dist) if override_dist is not None else max_distance
         delivery_fee, slab_label = calculate_delivery_fee(distance_km, fulfilment_type)
@@ -492,9 +514,9 @@ def api_create_order():
             INSERT INTO orders (
                 order_code, customer_name, customer_phone, customer_address,
                 fulfilment_type, pickup_slot, distance_km, payment_method,
-                subtotal, delivery_fee, commission_amount, total_amount, status, created_at
+                subtotal, delivery_fee, commission_amount, bulk_discount, is_bulk_order, total_amount, status, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?)
             """,
             (
                 order_code,
@@ -508,6 +530,8 @@ def api_create_order():
                 subtotal,
                 delivery_fee,
                 commission_amount,
+                bulk_discount,
+                is_bulk_order,
                 total_amount,
                 now_str,
             ),
@@ -540,6 +564,8 @@ def api_create_order():
             "order_code": order_code,
             "status": "Confirmed",
             "subtotal": subtotal,
+            "bulk_discount": bulk_discount,
+            "is_bulk_order": bool(is_bulk_order),
             "delivery_fee": delivery_fee,
             "slab_label": slab_label,
             "commission_amount": commission_amount,

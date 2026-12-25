@@ -5,6 +5,7 @@ const KISYNC_TRANSLATIONS = {
     nav_match: "स्मार्ट जुळवणी",
     nav_jobs: "शेती कामे",
     nav_rentals: "अवजारे भाड्याने",
+    nav_bulk: "होलसेल ऑर्डर",
     nav_farmer: "शेतकरी पोर्टल",
     nav_about: "प्रकल्प माहिती",
     btn_track: "ऑर्डर पहा",
@@ -94,6 +95,28 @@ const KISYNC_TRANSLATIONS = {
     jobs_desc: "शेतमाल विक्रीसोबतच शेतकरी धान्य स्वच्छता, निवड, प्रतवारी आणि पॅकेजिंगची कामे प्रसिद्ध करतात — ज्यातून जवळच्या मजुरांना रोजगार मिळतो.",
     jobs_apply: "अर्ज करा",
     jobs_filled: "जागा पूर्ण",
+    jobs_farm_label: "शेत:",
+    jobs_date_label: "तारीख:",
+    jobs_contact_label: "संपर्क:",
+    jobs_per_day: "/ दिवस",
+    jobs_modal_title: "शेती कामासाठी अर्ज करा",
+    jobs_apply_prefix: "अर्ज:",
+    jobs_name_label: "तुमचे पूर्ण नाव",
+    jobs_name_ph: "उदा. सुरेश पवार",
+    jobs_phone_label: "मोबाईल क्रमांक",
+    jobs_phone_ph: "१० अंकी मोबाईल नंबर",
+    jobs_note_label: "अनुभव / उपलब्धतेची माहिती",
+    jobs_note_ph: "सकाळी ७ पासून उपलब्ध, जवळचे गाव",
+    jobs_submit_btn: "अर्ज पाठवा",
+    bulk_badge: "हॉटेल · वसतिगृह · सोसायटी · मोठ्या ऑर्डरवर सूट",
+    bulk_title: "थेट शेतकरी होलसेल व बल्क ऑर्डर (Bulk Order)",
+    bulk_desc: "हॉटेल, कॅटरर्स, वसतिगृहे व सोसायट्यांसाठी थेट शेतातून मोठ्या प्रमाणात ताजा शेतमाल. ५+ किलो/नग वर ५% आणि २०+ किलो/नग वर १०% थेट बचत!",
+    bulk_tier_1: "५ ते १९ किलो/नग → ५% बल्क सूट",
+    bulk_tier_2: "२०+ किलो/नग → १०% बल्क सूट",
+    bulk_discount_label: "बल्क ऑर्डर सूट",
+    bulk_place_btn: "बल्क ऑर्डर निश्चित करा",
+    bulk_select_hint: "खालून एकापेक्षा जास्त उत्पादनांचे प्रमाण निवडा:",
+    bulk_summary_title: "बल्क ऑर्डर सारांश",
     rentals_badge: "शेती यांत्रिकीकरण · कमी खर्चात आधुनिक साधने",
     rentals_title: "शेती अवजारे व यंत्रे भाड्याने (Equipment Rentals)",
     rentals_desc: "मोठे यंत्र विकत घेण्याऐवजी जवळच्या शेतकऱ्यांकडून ट्रॅक्टर, पॉवर टिलर, फवारणी पंप व धान्य प्रतवारी यंत्र तासाला किंवा दिवसाच्या भाड्याने घ्या.",
@@ -132,6 +155,7 @@ const KISYNC_TRANSLATIONS = {
     nav_match: "स्मार्ट मिलान",
     nav_jobs: "कृषि कार्य",
     nav_rentals: "यंत्र किराया",
+    nav_bulk: "थोक ऑर्डर",
     nav_farmer: "किसान पोर्टल",
     nav_about: "प्रोजेक्ट जानकारी",
     btn_track: "ऑर्डर ट्रैक",
@@ -221,6 +245,28 @@ const KISYNC_TRANSLATIONS = {
     jobs_desc: "उपज बेचने के साथ किसान अनाज सफाई, छंटाई, ग्रेडिंग और पैकेजिंग के कार्य पोस्ट करते हैं जिससे स्थानीय लोगों को रोजगार मिलता है।",
     jobs_apply: "आवेदन करें",
     jobs_filled: "पद भरे",
+    jobs_farm_label: "खेत:",
+    jobs_date_label: "तारीख:",
+    jobs_contact_label: "संपर्क:",
+    jobs_per_day: "/ दिन",
+    jobs_modal_title: "कृषि कार्य के लिए आवेदन करें",
+    jobs_apply_prefix: "आवेदन:",
+    jobs_name_label: "आपका पूरा नाम",
+    jobs_name_ph: "उदा. सुरेश पवार",
+    jobs_phone_label: "मोबाइल नंबर",
+    jobs_phone_ph: "10 अंकों का मोबाइल नंबर",
+    jobs_note_label: "अनुभव / उपलब्धता विवरण",
+    jobs_note_ph: "सुबह 7 बजे से उपलब्ध, नज़दीकी गाँव",
+    jobs_submit_btn: "आवेदन जमा करें",
+    bulk_badge: "होटल · हॉस्टल · सोसायटी · थोक ऑर्डर छूट",
+    bulk_title: "सीधे किसान थोक व बल्क ऑर्डर (Bulk Order)",
+    bulk_desc: "होटल, कैटरर्स, हॉस्टल और हाउसिंग सोसायटियों के लिए सीधे खेत से बड़ी मात्रा में ताज़ा उपज। 5+ यूनिट पर 5% और 20+ यूनिट पर 10% सीधी छूट!",
+    bulk_tier_1: "5 से 19 यूनिट → 5% थोक छूट",
+    bulk_tier_2: "20+ यूनिट → 10% थोक छूट",
+    bulk_discount_label: "थोक ऑर्डर छूट",
+    bulk_place_btn: "थोक ऑर्डर कन्फर्म करें",
+    bulk_select_hint: "नीचे एक या अधिक उत्पादों की थोक मात्रा चुनें:",
+    bulk_summary_title: "थोक ऑर्डर सारांश",
     rentals_badge: "कृषि यंत्रीकरण · कम लागत में आधुनिक मशीनें",
     rentals_title: "कृषि यंत्र व उपकरण किराये पर (Farm Rentals)",
     rentals_desc: "महंगी मशीनें खरीदने के बजाय नज़दीकी किसानों से ट्रैक्टर, पावर टिलर, स्प्रेयर पंप और ग्रेडर घंटे या दिन के किराये पर लें।",
@@ -259,6 +305,7 @@ const KISYNC_TRANSLATIONS = {
     nav_match: "Smart Match",
     nav_jobs: "Local Farm Jobs",
     nav_rentals: "Farm Rentals",
+    nav_bulk: "Bulk Order",
     nav_farmer: "Farmer Portal",
     nav_about: "About Project",
     btn_track: "Track Order",
@@ -348,6 +395,28 @@ const KISYNC_TRANSLATIONS = {
     jobs_desc: "Beyond selling produce, farmers post local agricultural tasks such as grain cleaning, sorting, grading, and packaging—creating dignified nearby work opportunities.",
     jobs_apply: "Apply Now",
     jobs_filled: "Slots Filled",
+    jobs_farm_label: "Farm:",
+    jobs_date_label: "Date:",
+    jobs_contact_label: "Contact:",
+    jobs_per_day: "/ day",
+    jobs_modal_title: "Apply for Farm Task",
+    jobs_apply_prefix: "Apply:",
+    jobs_name_label: "Your Full Name",
+    jobs_name_ph: "e.g. Suresh Pawar",
+    jobs_phone_label: "Phone Number",
+    jobs_phone_ph: "10-digit mobile number",
+    jobs_note_label: "Experience / Availability Note",
+    jobs_note_ph: "Available from 7 AM, nearby village",
+    jobs_submit_btn: "Submit Application",
+    bulk_badge: "Hotels · Hostels · Housing Societies · Wholesale Savings",
+    bulk_title: "Direct Farm Bulk Order System",
+    bulk_desc: "Order wholesale quantities directly from nearby farms for kitchens, hostels, caterers, and housing societies. Automatic 5% off on 5+ units and 10% off on 20+ units!",
+    bulk_tier_1: "5–19 units → 5% Bulk Discount",
+    bulk_tier_2: "20+ units → 10% Bulk Discount",
+    bulk_discount_label: "Bulk Discount",
+    bulk_place_btn: "Confirm Bulk Order",
+    bulk_select_hint: "Enter wholesale quantities for one or more items below:",
+    bulk_summary_title: "Bulk Order Summary",
     rentals_badge: "Shared Farm Mechanization · Lower Input Cost",
     rentals_title: "Farm Machinery & Equipment Rentals",
     rentals_desc: "Rent tractors, power tillers, battery sprayers, and grain cleaners hourly or daily from nearby farmers—no heavy capital cost.",
@@ -629,6 +698,85 @@ function translateMachineText(rawName, rawDesc, lang) {
   return entry[lang] || entry.en;
 }
 
+const JOB_TASK_TYPE_LABELS = {
+  mr: {
+    "Cleaning & Grading": "स्वच्छता व प्रतवारी",
+    "Sorting & Packing": "निवड व पॅकेजिंग",
+    "Processing": "प्रक्रिया व पॅकिंग",
+    "Harvesting": "कापणी व काढणी",
+    "Field Work": "शेत मजुरी काम",
+  },
+  hi: {
+    "Cleaning & Grading": "सफाई व ग्रेडिंग",
+    "Sorting & Packing": "छंटाई व पैकेजिंग",
+    "Processing": "प्रसंस्करण व पैकिंग",
+    "Harvesting": "फसल कटाई",
+    "Field Work": "खेत कार्य",
+  },
+  en: {
+    "Cleaning & Grading": "Cleaning & Grading",
+    "Sorting & Packing": "Sorting & Packing",
+    "Processing": "Processing",
+    "Harvesting": "Harvesting",
+    "Field Work": "Field Work",
+  }
+};
+
+const JOB_I18N = [
+  {
+    match: "tur dal",
+    mr: {
+      title: "तूर डाळ व ज्वारी धान्य स्वच्छता आणि प्रतवारी",
+      desc: "नवीन काढलेल्या कडधान्यांची चाळणी, खडे वेगळे करणे आणि ५ किलो / १० किलो पिशव्यांमध्ये पॅकिंग करणे."
+    },
+    hi: {
+      title: "तूर दाल व ज्वार अनाज सफाई और ग्रेडिंग",
+      desc: "नई फसल की दालों की छंटाई, कंकड़ हटाना और 5 किग्रा / 10 किग्रा इको-बैग में पैकेजिंग।"
+    },
+    en: {
+      title: "Tur Dal & Jowar Grain Cleaning & Grading",
+      desc: "Hands-on sieving, stone removal, and 5kg/10kg eco-bagging of newly harvested pulses."
+    }
+  },
+  {
+    match: "vegetable sorting",
+    mr: {
+      title: "सकाळची भाजीपाला निवड व क्रेट पॅकिंग",
+      desc: "पिकअप स्लॉटपूर्वी टोमॅटो, पालक आणि कोथिंबिरीची सकाळची निवड व क्रेटमध्ये व्यवस्थित पॅकिंग."
+    },
+    hi: {
+      title: "सुबह की सब्ज़ी छंटाई और क्रेट पैकिंग",
+      desc: "पिकअप स्लॉट से पहले टमाटर, पालक और धनिया की सुबह की छंटाई और क्रेट पैकिंग।"
+    },
+    en: {
+      title: "Morning Vegetable Sorting & Crate Packing",
+      desc: "Early-morning harvest sorting for tomatoes, spinach, and coriander before pickup slots."
+    }
+  },
+  {
+    match: "purandar fig",
+    mr: {
+      title: "पुरंदर अंजीर नाजूक बॉक्स पॅकिंग व प्रतवारी",
+      desc: "नाजूक फळबाग अंजिरांची गुणवत्ता प्रतवारी आणि सुरक्षित कुशन पनेट बॉक्समध्ये पॅकिंग."
+    },
+    hi: {
+      title: "पुरंदर अंजीर नाज़ुक बॉक्स प्रोसेसिंग",
+      desc: "बाग के ताज़ा अंजीर की गुणवत्ता ग्रेडिंग और सुरक्षित कुशन बॉक्स पैकिंग।"
+    },
+    en: {
+      title: "Purandar Fig Delicate Box Processing",
+      desc: "Quality grading and cushioned punnet packing for perishable orchard figs."
+    }
+  }
+];
+
+function translateJobText(rawTitle, rawDesc, lang) {
+  const lower = (rawTitle || "").toLowerCase();
+  const entry = JOB_I18N.find((item) => lower.includes(item.match));
+  if (!entry) return { title: rawTitle, desc: rawDesc };
+  return entry[lang] || entry.en;
+}
+
 function translateCardsAndWidgets(lang) {
   const cats = CATEGORY_LABELS[lang] || CATEGORY_LABELS.en;
   document.querySelectorAll("#categoryPills .pill-btn").forEach((btn) => {
@@ -782,6 +930,37 @@ function translateCardsAndWidgets(lang) {
       if (lang === "mr") dayEl.innerHTML = `दिवसाचा दर: <strong>₹${day}/दिवस</strong>`;
       else if (lang === "hi") dayEl.innerHTML = `प्रति दिन: <strong>₹${day}/दिन</strong>`;
       else dayEl.innerHTML = `Daily: <strong>₹${day}/day</strong>`;
+    }
+  });
+
+  const jobTypes = JOB_TASK_TYPE_LABELS[lang] || JOB_TASK_TYPE_LABELS.en;
+  document.querySelectorAll(".job-card").forEach((card) => {
+    const titleEl = card.querySelector("[data-job-title]");
+    const descEl = card.querySelector("[data-job-desc]");
+    if (titleEl && descEl) {
+      const tr = translateJobText(card.dataset.rawTitle, card.dataset.rawDesc, lang);
+      titleEl.textContent = tr.title;
+      descEl.textContent = tr.desc;
+    }
+
+    const typeBadge = card.querySelector("[data-job-type]");
+    if (typeBadge) {
+      const rawType = card.dataset.taskType;
+      typeBadge.textContent = jobTypes[rawType] || rawType;
+    }
+
+    const statusBadge = card.querySelector("[data-job-status]");
+    if (statusBadge) {
+      const isOpen = card.dataset.status === "Open";
+      const filled = card.dataset.slotsFilled;
+      const total = card.dataset.slotsTotal;
+      if (lang === "mr") {
+        statusBadge.textContent = `${isOpen ? "खुले" : "पूर्ण"} (${filled}/${total} भरले)`;
+      } else if (lang === "hi") {
+        statusBadge.textContent = `${isOpen ? "खुला" : "पूर्ण"} (${filled}/${total} भरे)`;
+      } else {
+        statusBadge.textContent = `${isOpen ? "Open" : "Closed"} (${filled}/${total} filled)`;
+      }
     }
   });
 
